@@ -1,14 +1,14 @@
-# threejs.md — FORGE-1
+# threejs.md — FORGE-2
 
 ## The AI-only 3D modeling engine for Three.js
 
-**Version 1.0** · tested with three r188 · one engine file · no external assets · deterministic
+**Version 2.0** · tested with three r188 · one HTML file per model · no external assets · deterministic
 
-> An AI does not sculpt. An AI writes a short, exact program. This engine turns that program into a finished, verified, real-scale 3D model.
+> An AI does not sculpt. An AI writes one HTML file: the engine, a short exact program, and a viewer that renders the result.
 >
 > This file is the complete engine: the idea, the rules, the API, the design knowledge, the quality gate, the working code, and six finished models with their test results.
 >
-> Companion files in this repository: `demo/` (the running engine and all six models) and `shots/` (renders made with it).
+> Companion files in this repository: `demo/html/` (six one-file models), `demo/` (engine source, model sources, multi-file demo app) and `shots/` (renders made with it).
 
 ---
 
@@ -16,12 +16,12 @@
 
 | You are | Read | Time |
 |---|---|---|
-| A human who wants to see the result | Section 0, then `demo/` in a browser | 2 min |
+| A human who wants to see the result | Section 0, then open `demo/html/chair.html` | 2 min |
 | An AI that must build a model now | Sections 0, 3, 5, 6, 7, then the operator protocol in section 18 and the prompt in section 18.2 | 10 min |
 | An AI that must build a model *well* | All of Part III, and the repair playbook in section 20 | 25 min |
 | Someone who will extend the engine | Part II, section 9, and Appendix A | 30 min |
 
-**The shortest possible version:** copy the engine from Appendix A into `engine.js`, write a model file with `defineModel`-style fields and a `build(m)` function, call `forgeModel(def)`, read the gate report, fix every HARD failure, call `show(result)`.
+**The shortest possible version:** output one HTML file built from the skeleton in section 5.2. Paste the engine from Appendix A into the script tag (remove the leading `export ` on each line). Write the model as `const MODEL = { … }` with a `build(m)` function. Open the file. Read the gate line, fix every HARD failure, look at the model.
 
 ---
 
@@ -35,7 +35,7 @@ Three facts shape this engine.
 2. **Most quality defects in procedural 3D are not creative defects. They are bookkeeping defects.** A model floats 2 cm above the floor. The left leg is not the mirror of the right leg. An edge is razor sharp while its neighbours are rounded. A part pokes 3 mm through a surface. The declared size is 30 cm and the model is 43 cm. A program cannot make these mistakes if the engine owns the bookkeeping.
 3. **A model is finished only when two different witnesses agree.** The numbers (a gate that measures the built geometry) and the eyes (a six-view contact sheet, in clay as well as in material) catch different failures. A beautiful render can hide inverted normals, open shells and parts that pass through each other. A clean gate cannot see that the silhouette is boring.
 
-FORGE-1 is built on these three facts. The AI writes a compact model program against a small, fixed API. The engine turns it into geometry, grounds it, centres it, textures it, frames it, lights it, checks it and renders it. The AI looks at the numbers and the pictures, and fixes what is wrong.
+FORGE-2 is built on these three facts. The AI writes a compact model program against a small, fixed API. The engine turns it into geometry, grounds it, centres it, textures it, frames it, lights it, checks it and renders it. The AI looks at the numbers and the pictures, and fixes what is wrong.
 
 The result is a modeling workflow that is **fast, exact, repeatable and inspectable**. Models built this way are better than hand-built models at the things hands are bad at: real-world scale, symmetry to the bit, consistency across hundreds of parts, zero-drift placement, and rebuilding after a change. See section 1.
 
@@ -43,24 +43,24 @@ The result is a modeling workflow that is **fast, exact, repeatable and inspecta
 
 ## 1. What "better than a human" means here
 
-This phrase must be defined, or it is marketing. FORGE-1 compares itself to a **good human modeler with a deadline**, and it competes on measurable craft only.
+This phrase must be defined, or it is marketing. FORGE-2 compares itself to a **good human modeler with a deadline**, and it competes on measurable craft only.
 
-| Dimension | A good human modeler | FORGE-1 | How it is shown |
+| Dimension | A good human modeler | FORGE-2 | How it is shown |
 |---|---|---|---|
 | Real-world size | Measures, or estimates from memory. Furniture is often off by 1–3 cm. | Takes values from the dimension library or the brief. Rejects the model if the built bounding box misses the declared size by more than 2%. | Gate check `dims` (HARD) |
 | Symmetry | Uses a mirror modifier, or copies carefully. Small drift is common. | Mirrors by matrix. Twins are identical to floating-point precision. | `m.mirror`, `m.array`, `m.radial` |
 | Position and pivot | Manual. Off-centre and floating models are the most common import bugs. | The engine moves every finished model so `min y = 0` and the bounding-box centre on X and Z is 0. | Guaranteed in `forgeModel` |
 | Consistency of edges | Each part gets its own radius. The family of radii drifts. | Every primitive has a sensible default bevel. The model uses one radius family. | Defaults + rubric B3 / section 10 |
-| Speed | Hours per finished model. | 7–43 ms per model in the six tested models, including gate. | `stats.buildMs` |
-| Revision cost | Re-model, or edit a brittle feature history. | Change a number. Rebuild. | The model is a short text file. |
+| Speed | Hours per finished model. | 63–187 ms per model in the final recorded run of the six models, including gate and texture generation. | `stats.buildMs` |
+| Revision cost | Re-model, or edit a brittle feature history. | Change a number. Reload. | The model is a 30–110 line block inside one HTML file. |
 | Stamina | The 200th detail is worse than the first. | The same rule applies at part 1 and part 200. | Code |
 | Reproducibility | None. "The final_final_v3.blend" is a joke for a reason. | Same file, same seed, same vertices, every time. | Seeded PRNG only |
 | Clean part names | Usually some `Cube.042`. | Every mesh has a unique `snake_case` name. | Gate check `names` |
 | Measurement | Eyeballs it in the viewport. | Report gives triangle count, part count, draw calls, materials, bounding box and build time. | `report.stats` |
 
-### 1.1 What FORGE-1 does not claim
+### 1.1 What FORGE-2 does not claim
 
-A human master still does things FORGE-1 cannot. Do not pretend otherwise.
+A human master still does things FORGE-2 cannot. Do not pretend otherwise.
 
 - **Taste and intent.** The engine can enforce the *craft* of a chair. It cannot decide that the chair should feel calm. Taste comes from the brief, and the author of the brief.
 - **Novel form invention.** The engine composes what the API can express. It will not invent a new typology.
@@ -68,13 +68,13 @@ A human master still does things FORGE-1 cannot. Do not pretend otherwise.
 - **Hand-painted texture art and UV layout for hero assets.** Surfaces are PBR palette materials plus subtle procedural maps.
 - **Engineering proof.** No stress analysis, no thermal check, no print-support generation. The gate checks geometry facts, not physics.
 
-So: **FORGE-1 beats the hand at everything measured. A human master beats FORGE-1 at judgment.** Use both. The AI gets the model 90% of the way with perfect craft. A human says yes or no, and why.
+So: **FORGE-2 beats the hand at everything measured. A human master beats FORGE-2 at judgment.** Use both. The AI gets the model 90% of the way with perfect craft. A human says yes or no, and why.
 
 ---
 
 ## 2. What AI is bad at, and how the engine removes each weakness
 
-| Known AI failure mode in 3D | How FORGE-1 removes it |
+| Known AI failure mode in 3D | How FORGE-2 removes it |
 |---|---|
 | Free-form vertex or mesh-token output is noisy and hard to edit | The AI writes a program with named primitives and operations (section 7). The engine builds the mesh. |
 | Coordinate drift and weak spatial reasoning: parts miss each other by a few millimetres | Symmetry is `m.mirror`, repeats are `m.array` / `m.radial`, the engine grounds and centres the result. The AI places a few parts against a dimension table, not 2,000 vertices by hand. |
@@ -84,8 +84,8 @@ So: **FORGE-1 beats the hand at everything measured. A human master beats FORGE-
 | Nonsense from raw random numbers | Every generator is a proven construction: branching trees, rounded-box-minus-noise rocks, stacked stairs. Randomness only varies parameters, seeded and repeatable. |
 | Bad booleans: open inputs, coplanar faces, garbage result | `m.csg` runs on the `three-bvh-csg` library and requires closed solid inputs. Section 7.4 states the three rules. |
 | A large idea collapses into 40 rushed parts | The parts library (screws, handles, knobs, wheels, frames, leaves) and the pattern recipes (section 16) carry the detail. |
-| The model looks like a programmer's model: grey boxes, sharp edges | Defaults are on the modeler's side: every box is rounded, every cylinder is turned, every lathe profile can be filleted, and presets give professional lighting and framing. |
-| No idea what it looks like | `contactSheet()` renders hero, front, side, back, top and isometric views in one image, plus a clay pass and an optional material pass. |
+| The model looks like a programmer's model: grey boxes, sharp edges, flat plastic | Defaults are on the modeler's side: every box is rounded, every cylinder is turned, every lathe profile can be filleted, 23 palette materials carry procedural colour and bump maps, and the viewer supplies an environment, soft shadows, a contact shadow and framing. |
+| No idea what it looks like | The one HTML file renders the model the moment it opens; `contactSheet()` renders hero, front, side, back, top and isometric views in one image, in clay and in material. |
 
 ### 2.1 What the research field shows
 
@@ -93,7 +93,7 @@ Short pointers. Links are in Appendix C. These were collected as background; the
 
 - **Programs beat mesh tokens when editability and constraints matter.** DeepCAD learns sequences of CAD operations, not surfaces. Text2CAD generates CAD construction sequences from text. The lesson is not "copy DeepCAD"; it is that *a model as a sequence of construction steps* is a natural representation for an LLM.
 - **LLM-plus-tools workflows work, but they are only as good as the tools and the feedback.** 3D-GPT drives procedural functions from an LLM. Blender-MCP exposes Blender as tools. The lesson: the tool API must be small, documented and forgiving, and the loop must be closed.
-- **Generative text-to-3D systems (Hunyuan3D 2.0, TRELLIS and others) are strong at appearance and ideation.** They do not give you a CAD-style size guarantee, parametric edit history, or clean named parts. FORGE-1 is the other half: exact, parametric and verifiable.
+- **Generative text-to-3D systems (Hunyuan3D 2.0, TRELLIS and others) are strong at appearance and ideation.** They do not give you a CAD-style size guarantee, parametric edit history, or clean named parts. FORGE-2 is the other half: exact, parametric and verifiable.
 - **Iterative self-critique helps, but perception is not proof.** Self-Refine-style loops improve output when the feedback is specific. For 3D, a VLM's comment on a render is a *hint*, not a measurement. Hence two witnesses: gate numbers and renders.
 
 ---
@@ -140,7 +140,7 @@ Three to six materials. One or two accent colours. Three levels of detail: big f
   brief (text)
      │
      ▼
-  model file  ──►  forgeModel(def)  ──►  build(m)  ──►  THREE.Group + report
+  model HTML  ──►  forgeModel(MODEL) ──►  build(m)  ──►  THREE.Group + report
      │                    │                                   │
      │                    │  engine guarantees:               ├─► gate (numbers)
      │                    │   · units, grounding, centring     ├─► show(): lights, camera, floor
@@ -155,7 +155,7 @@ Three to six materials. One or two accent colours. Three levels of detail: big f
 |---|---|---|
 | Engine | Appendix A, `demo/engine.js` | Build, normalize, gate, view, export |
 | Presets | Engine sections 3 and 7 | Light setups, camera setups, material palette |
-| Model file | Section 6, examples in section 19 | The only thing the AI writes per model |
+| Model block | Section 6, examples in section 19 | Inside the one HTML file; the only part the AI writes |
 | Gate | Section 9 | Machine-checkable quality |
 | Knowledge | Part III | What "good" looks like, with numbers |
 
@@ -163,62 +163,122 @@ Three to six materials. One or two accent colours. Three levels of detail: big f
 
 # Part II — The engine
 
-## 5. Quick start
+## 5. Quick start — one HTML file per model
 
-### 5.1 Option A — run the tested demo (this repository)
+**The output of every modeling job is one HTML file.** It holds the engine, the model, the viewer and the styles. Open it in any modern browser. There is no build step, no server, no second file and no folder.
 
-```bash
-npm install            # three@0.188.0, three-mesh-bvh@0.10.1, three-bvh-csg@0.0.19
-npm start              # python3 -m http.server 3000 --bind 0.0.0.0
-# open http://localhost:3000/demo/index.html?model=chair
-```
+### 5.1 The one-file rule
 
-`?model=` takes `mug`, `chair`, `lamp`, `drone`, `tree`, `rock`. `&hud=0` hides the panel. `&sheet=clay` opens a clay contact sheet at once.
+An AI that answers a modeling brief produces exactly one file:
 
-### 5.2 Option B — standalone, two files and an HTML page
+| Part of the file | Where it comes from | Size |
+|---|---|---|
+| `<head>` — viewport, styles, import map | Section 5.2, copied as shown | 20 lines |
+| Engine | Appendix A, copied unchanged except the word `export` | 1,344 lines |
+| Model | Written by the AI: `const MODEL = { … }` | 30–110 lines |
+| Run block | Section 5.2, copied as shown | 12 lines |
 
-1. Copy **Appendix A** into `engine.js` next to your page. It is one file and has no other project dependencies.
-2. Create `index.html`:
+The finished file is 65–75 KB of text. It has no dependency except four public CDN URLs (three.js and its two boolean libraries) and it draws its own textures, so it needs no image files either.
+
+Why inline and not a second `engine.js` file:
+
+- **One answer, one file.** The user saves the reply as `model.html` and opens it. Nothing to assemble, nothing to break.
+- **The engine cannot drift.** Each answer carries the full engine it was tested with. A version mismatch between engine and model is impossible.
+- **The model is the only creative text.** Everything above `const MODEL` is fixed boilerplate that must not be edited. All of the AI's decisions live in the model block.
+
+### 5.2 The skeleton
+
+Start every answer from this skeleton. Paste the engine (Appendix A) at marker 1. Delete the word `export ` at the start of each engine line: an inline module script cannot export. Write the model at marker 2. Markers 3 stays as shown.
 
 ```html
 <!doctype html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <title>FORGE-1</title>
-  <style>html,body{margin:0;height:100%}#stage{position:fixed;inset:0}</style>
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://unpkg.com/three@0.188.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.188.0/examples/jsm/",
-      "three-mesh-bvh": "https://unpkg.com/three-mesh-bvh@0.10.1/build/index.module.js",
-      "three-bvh-csg": "https://unpkg.com/three-bvh-csg@0.0.19/build/index.module.js"
-    }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MODEL NAME · FORGE-2</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #e7e8eb; font-family: ui-sans-serif, system-ui, sans-serif; }
+  #stage { position: fixed; inset: 0; }
+  #cap { position: fixed; left: 20px; bottom: 18px; max-width: min(380px, calc(100vw - 40px)); padding: 10px 14px;
+         border-radius: 12px; background: rgba(255,255,255,0.82); backdrop-filter: blur(8px);
+         border: 1px solid rgba(0,0,0,0.08); color: #1b1c1f; font-size: 12px; line-height: 1.5; pointer-events: none; }
+  #cap b { display: block; font-size: 14px; margin-bottom: 2px; }
+  #cap span { color: #5a5d64; }
+  #err { position: fixed; inset: 0; display: none; padding: 28px; overflow: auto; background: #fff; color: #a3241a;
+         font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.188.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.188.0/examples/jsm/",
+    "three-mesh-bvh": "https://unpkg.com/three-mesh-bvh@0.10.1/build/index.module.js",
+    "three-bvh-csg": "https://unpkg.com/three-bvh-csg@0.0.19/build/index.module.js"
   }
-  </script>
+}
+</script>
 </head>
 <body>
-  <div id="stage"></div>
-  <script type="module">
-    import { forgeModel, show } from './engine.js';
-    import chair from './chair.js';
-    const result = forgeModel(chair);
-    const view = show(result, { container: document.getElementById('stage') });
-    window.__forge = { result, view };   // for the console and for tests
-  </script>
+<div id="stage"></div>
+<div id="cap"></div>
+<div id="err"></div>
+<script type="module">
+/* ---- 1. ENGINE: paste Appendix A here, with each leading "export " removed ---- */
+/* ---- 2. MODEL: the only part you write ---- */
+const MODEL = { /* id, name, brief, seed, lights, camera, dims, budget, materials, build(m) */ };
+/* ---- 3. RUN: do not change ---- */
+try {
+  const result = forgeModel(MODEL);
+  const view = show(result, { container: document.getElementById('stage') });
+  const r = result.report, s = r.stats;
+  document.getElementById('cap').innerHTML =
+    `<b>${MODEL.name}</b><span>${MODEL.brief}</span><br>` +
+    `<span>gate ${r.status} · ${s.triangles.toLocaleString()} tris · ${s.parts} parts · ${s.bbox.w} × ${s.bbox.h} × ${s.bbox.d} m</span>`;
+  window.__forge = { result, view };
+} catch (err) {
+  const el = document.getElementById('err');
+  el.style.display = 'block';
+  el.textContent = 'Build error\n\n' + ((err && err.stack) || err);
+  window.__forge = { error: String((err && err.message) || err) };
+  throw err;
+}
+</script>
 </body>
 </html>
 ```
 
-3. Create `chair.js` (or any model file; the full code is in section 19.2) and open the page through any static server. `file://` will not work because ES modules need HTTP.
+The engine's `import` lines stay at the top of the module script. Only `export` is removed. Everything the engine exports (`forgeModel`, `show`, `PALETTE`, `LIGHT_PRESETS`, `CAMERA_PRESETS`, `mulberry32`) becomes an ordinary top-level name in the same script.
 
-The four CDN URLs above were checked and return HTTP 200. Versions are pinned: the engine is tested against exactly these versions.
+If JavaScript throws, the error text replaces the page in red (`#err`). If the model loads, a small caption at the bottom left shows the name and the gate line.
 
-### 5.3 Your first model, six lines of build
+### 5.3 Tested examples in this repository
+
+| File | What it is |
+|---|---|
+| `demo/html/mug.html` … `demo/html/rock.html` | Six finished **one-file** models, 65–75 KB each. Built from `demo/template.html` + `demo/engine.js` + `demo/models/<name>.js` by `python3 tools/splice.py` |
+| `demo/index.html?model=chair` | The same engine as a multi-file demo app with a control panel: view switcher, clay contact sheet, GLB/STL buttons |
+| `demo/engine.js`, `demo/models/*.js`, `shots/*.png` | Source and renders used to write this file |
+
+Run them:
+
+```bash
+python3 -m http.server 3000 --bind 0.0.0.0
+# open http://localhost:3000/demo/html/chair.html
+# or    http://localhost:3000/demo/index.html?model=chair
+```
+
+Served over HTTP, all six one-file models were opened in Chromium, passed the gate and were inspected (section 19, Appendix E). Opening a one-file model directly with `file://` was blocked by the test browser's policy and was not verified; if your browser refuses it, serve the folder as above.
+
+The four CDN URLs were checked and return HTTP 200. Versions are pinned: the engine is tested against exactly these versions.
+
+### 5.4 Your first model — six lines of build
+
+All of this goes at marker 2 of the skeleton:
 
 ```js
-export default {
+const MODEL = {
   id: 'coaster_oak_01',
   name: 'Oak coaster',
   brief: 'A round oak coaster, 95 mm across, 8 mm thick, softened edges.',
@@ -226,24 +286,24 @@ export default {
   lights: 'product',
   camera: { preset: 'product' },
   dims: { w: 0.095, h: 0.008, d: 0.095 },
-  budget: 2000,
+  budget: 4000,
   build(m) {
     return m.cyl(0.0475, 0.0475, 0.008, { r: 0.0025, seg: 64, material: 'oak_light', name: 'coaster' });
   },
 };
 ```
 
-What happens when you run it:
+What happens when you open the file:
 
-- `forgeModel` builds the disc (a turned solid, with rounded top and bottom edges), attaches the wood grain texture, grounds it and centres it.
-- The report says `pass · 512 triangles · 1 part · bbox 0.095 × 0.008 × 0.095 m`. The declared size matches the built size.
-- `show` puts it on a soft grey floor, lights it with the `product` preset and frames it from a three-quarter view.
+- `forgeModel` builds the disc (a turned solid with rounded top and bottom edges), attaches the wood grain texture and its bump map, grounds it and centres it.
+- The console prints a report line: `[FORGE] coaster_oak_01: PASS · … tris · 1 parts · 1 materials · bbox 0.095×0.008×0.095 m · … ms`. The gate line in the caption shows the same facts.
+- `show` puts the coaster on a seamless studio backdrop, lights it with the image-based studio environment plus key, fill and rim lights, adds a soft contact shadow, and frames it with a three-quarter camera you can orbit.
 
 ---
 
-## 6. The model file
+## 6. The model definition
 
-A model file is a plain ES module with a default export: a **model definition** object. One file per model.
+A model is one plain JavaScript object: the **model definition**. In the one-file HTML it is the `const MODEL = { … }` block at marker 2 (section 5.2). In the multi-file demo it is the default export of `demo/models/<name>.js`. The fields below are the same in both.
 
 ### 6.1 Definition fields
 
@@ -347,7 +407,8 @@ m.sdf(fn, { center: [0, 0.25, 0], size: [0.5, 0.6, 0.5], res: 48, material: 'cer
 
 - `size` + `center` (or `min` / `max`): the sampling box. It must contain the whole shape with margin; the surface must not touch the box.
 - `res`: samples along the longest side. 32 is fast and chunky; 48 is balanced; 64+ is smooth; each step costs roughly `res³` function calls. 48³ ≈ 110k calls — a few milliseconds.
-- The mesh is closed by construction and is usually 3k–15k triangles at `res` 40–48.
+- The mesh is closed by construction and is usually 3k–15k triangles at `res` 40–52.
+- `vertexColors: true` switches the mesh to per-vertex colour: add a `color` attribute (`Float32BufferAttribute`, one RGB triple per vertex) after building. `m.rock` uses this for mottled stone.
 
 **SDF primitives** (`m.sd.*`) return functions:
 
@@ -420,8 +481,8 @@ const slotted = m.csg('subtract', plate, slot, { name: 'plate_slotted' });
 
 | Call | Parameters (defaults) | Notes |
 |---|---|---|
-| `m.tree(o)` | `height` 6, `trunkR` 0.14, `levels` 4, `fork` 3, `angle` 32 (deg), `lengthFalloff` 0.72, `radiusFalloff` 0.62, `leafScale` 1, `material` `'bark'`, `leafMaterial` `'foliage_green'`, `name` | Returns a group with two merged meshes: `…_wood` and `…_crown`. Trunk starts at y = 0. Seeded. `levels` 4 gives ~16k–25k triangles; `levels` 3 gives ~6k and a sparser crown. |
-| `m.rock(o)` | `size` `[0.6, 0.4, 0.5]`, `rough` 0.35, `freq` 2.6, `res` 40, `material` `'stone_gray'`, `name` | SDF rounded box + fractal displacement, flattened bottom. **The result is fitted to exactly `size`.** |
+| `m.tree(o)` | `height` 6, `trunkR` 0.15, `levels` 4, `fork` 3, `angle` 32 (deg), `spread` 0.72, `taper` 0.62, `leafScale` 1, `leafDensity` 1, `material` `'bark'`, `leafMaterial` `'foliage_green'`, `leafMaterial2` `'foliage_light'`, `name` | Returns a group with 2–3 merged meshes: `…_wood`, `…_crown`, `…_crown_b`. Leaning trunk with root flare, then seeded branches for `levels`; lumpy leaf clumps in two greens sit on the outer two branch levels. `levels` 4 at `leafDensity` 1.1–1.3 gives 30k–40k triangles; `levels` 3 gives roughly half and a sparser crown. The tree is taller than `height` because branches and clumps add to the trunk: read the bbox. |
+| `m.rock(o)` | `size` `[0.6, 0.4, 0.5]`, `rough` 0.35, `freq` 2.4, `res` 52, `material` `'stone_gray'`, `name` | SDF rounded box + fractal displacement + ridged noise for facets, flattened bottom, mottled vertex colours. **The result is fitted to exactly `size`.** `res` 48–56 for a hero boulder; 24–32 for pebbles. |
 | `m.stairs(o)` | `width` 0.9, `steps` 8, `riser` 0.18, `tread` 0.28, `material` `'oak_light'`, `r` 0.004 | Solid stacked steps, merged into one rounded mesh. Starts at the floor and runs along +Z. |
 | `m.scatter(template, o)` | see 7.5 | Deterministic random placement. |
 
@@ -443,7 +504,7 @@ Battle-tested parameterised details. Prefer these to redrawing a screw or a hand
 
 `material` names resolve in this order: `def.materials[name]` (custom), then the palette below. An unknown name throws an error that lists the palette problem.
 
-**Palette — 34 materials, all PBR, all asset-free.** `tex` adds a subtle seeded procedural map (brushed streaks, wood grain, linen weave, fine grain) drawn at load time.
+**Palette — 39 materials, all PBR, all asset-free.** `tex` adds two seeded procedural maps drawn at load time: a grey albedo map (0.80–1.00) and a height map for bump shading (brushed streaks, wood grain, linen weave, fine grain). Colour, metalness and roughness come from the palette row, not from the map.
 
 | Name | Colour | Metal | Rough | Extra |
 |---|---|---|---|---|
@@ -458,15 +519,17 @@ Battle-tested parameterised details. Prefer these to redrawing a screw or a hand
 | `plastic_matte` | `#d9d6cf` | 0.0 | 0.62 | |
 | `plastic_gloss` | `#e8e6e1` | 0.0 | 0.18 | clearcoat 0.4 |
 | `plastic_dark` | `#2b2d31` | 0.0 | 0.55 | |
+| `plastic_orange` | `#e8622c` | 0.0 | 0.45 | |
 | `rubber_black` | `#18191b` | 0.0 | 0.90 | tex: grain |
 | `carbon_fiber` | `#1c1d20` | 0.15 | 0.50 | |
 | `glass_clear` | `#ffffff` | 0.0 | 0.04 | transmission 0.95, ior 1.5, thickness 0.006 |
 | `glass_frosted` | `#e9f1f2` | 0.0 | 0.35 | transmission 0.85, ior 1.5 |
 | `ceramic_glaze` | `#f2efe9` | 0.0 | 0.16 | clearcoat 0.7 |
-| `ceramic_sage` | `#9fb3a2` | 0.0 | 0.22 | clearcoat 0.6 |
+| `ceramic_sage` | `#86a58f` | 0.0 | 0.22 | clearcoat 0.6 |
+| `ceramic_cream` | `#f3efe6` | 0.0 | 0.18 | clearcoat 0.6 |
 | `ceramic_terracotta` | `#b5623c` | 0.0 | 0.78 | tex: grain |
 | `concrete` | `#9c9a95` | 0.0 | 0.90 | tex: grain |
-| `stone_gray` | `#8a8a86` | 0.0 | 0.92 | tex: grain |
+| `stone_gray` | `#6a6a64` | 0.0 | 0.94 | tex: grain |
 | `plaster_white` | `#f1efe9` | 0.0 | 0.88 | tex: grain |
 | `brick_red` | `#9a4b3a` | 0.0 | 0.86 | tex: grain |
 | `oak_light` | `#c9a271` | 0.0 | 0.58 | tex: wood |
@@ -478,6 +541,8 @@ Battle-tested parameterised details. Prefer these to redrawing a screw or a hand
 | `paper_white` | `#f4f2ec` | 0.0 | 0.85 | |
 | `bark` | `#5b4634` | 0.0 | 0.92 | tex: grain |
 | `foliage_green` | `#4c7a3a` | 0.0 | 0.78 | tex: grain |
+| `foliage_light` | `#6f9a4d` | 0.0 | 0.80 | tex: grain |
+| `foliage_deep` | `#3d6a36` | 0.0 | 0.84 | tex: grain |
 | `soil` | `#4a3a2c` | 0.0 | 0.95 | tex: grain |
 | `emissive_warm` | `#ffd9a0` | 0.0 | 0.40 | emissive `#ffd9a0`, intensity 6 |
 | `emissive_cyan` | `#00e5ff` | 0.0 | 0.40 | emissive `#00e5ff`, intensity 5 |
@@ -493,12 +558,13 @@ materials: {
 }
 ```
 
-Custom materials are validated at creation: `metalness`, `roughness`, `opacity`, `clearcoat` and `transmission` must be between 0 and 1, or the build throws. Supported keys: `color`, `metalness`, `roughness`, `clearcoat`, `clearcoat_roughness`, `transmission`, `ior`, `thickness`, `emissive`, `emissive_intensity`, `opacity`, `side` (`'double'`). Any key that needs `MeshPhysicalMaterial` (`transmission`, `clearcoat`, `ior`) switches the material automatically.
+Custom materials are validated at creation: `metalness`, `roughness`, `opacity`, `clearcoat` and `transmission` must be between 0 and 1, or the build throws. Supported keys: `color`, `metalness`, `roughness`, `clearcoat`, `clearcoat_roughness`, `transmission`, `ior`, `thickness`, `emissive`, `emissive_intensity`, `opacity`, `side` (`'double'`), `tex` (`'brushed'`, `'wood'`, `'weave'`, `'grain'`) and `bump` (bump scale: brushed 0.0012, wood 0.0030, weave 0.0032, grain 0.0024 by default). Any key that needs `MeshPhysicalMaterial` (`transmission`, `clearcoat`, `ior`) switches the material automatically. A double-sided matte material is the usual way to show the inside of a shell, such as a lamp shade reflector.
 
 ### 7.9 API mistakes to avoid
 
 | Mistake | Symptom | Correct call |
 |---|---|---|
+| Leading `export` left in the inline engine | `SyntaxError: Unexpected token 'export'` | In the one-file HTML, remove `export ` from every engine line (section 5.2) |
 | `m.box(45, 90, 45)` "centimetres" | A 45-metre box, camera at a strange distance | `m.box(0.45, 0.90, 0.45)` |
 | `rot: [90, 0, 0]` written in radians | Wrong tilt | Degrees: `rot: [90, 0, 0]` is a quarter turn |
 | Copying a position instead of `m.mirror` | Left and right differ by a typo | Build the +X part, then `m.mirror(part, 'x')` |
@@ -515,11 +581,13 @@ Custom materials are validated at creation: `metalness`, `roughness`, `opacity`,
 
 ## 8. Scene and viewer — `show(result, opts)`
 
+`show` does not just display the model. It produces the **hero render** that the rubric in section 17 judges. A good model in a bad render looks bad, so the viewer is part of the quality system.
+
 ```js
 const view = show(result, { container: document.getElementById('stage'), lights: 'studio', floor: true });
 ```
 
-`show` creates the renderer, the scene, the environment map, the lights, a shadow-catching floor, a framed camera and `OrbitControls`. It returns:
+`opts.lights` overrides `def.lights`. `opts.floor: false` hides the floor and the contact shadow (for cut-out renders). `opts.container` defaults to `document.body`.
 
 | Member | What it does |
 |---|---|
@@ -530,25 +598,36 @@ const view = show(result, { container: document.getElementById('stage'), lights:
 | `view.scene`, `view.camera`, `view.renderer`, `view.controls`, `view.root` | Direct access |
 | `view.dispose()` | Stops the loop and frees the renderer |
 
-Renderer settings: ACES filmic tone mapping, exposure 1.0, sRGB output, `PCFSoftShadowMap`, pixel ratio capped at 2. Environment light comes from a `RoomEnvironment` through `PMREMGenerator` — a built-in studio environment, so no HDRI file is needed.
+### 8.1 What makes the render look real
 
-### 8.1 Light presets
+Six things are always on. Learn them so you do not fight them:
 
-| Preset | Background | Env | Key (colour · intensity · direction) | Fill | Rim | Use for |
-|---|---|---|---|---|---|---|
-| `studio` | `#e6e6ea` | 0.42 | `#fff4e6` · 2.4 · (−1.2, 1.6, 1.6) | `#dbe7ff` · 0.65 · (1.6, 0.8, 0.6) | `#fff` · 1.5 · (0.4, 1.2, −1.8) | Furniture, hard-surface objects |
-| `product` | `#e9ebee` | 0.50 | `#fff` · 2.0 · (−0.8, 1.4, 1.8) | `#e8f0ff` · 0.5 · (1.5, 0.6, 0.8) | `#fff` · 1.1 · (0.2, 1.0, −1.6) | Single hero objects, soft and bright |
-| `outdoor_day` | `#bfd8ee` | 0.42 | `#fff1dc` · 3.0 · (1.0, 2.0, 1.0) | `#cfe2ff` · 0.45 | `#fff` · 0.6 | Trees, rocks, architecture |
-| `sunset` | `#f2c4a4` | 0.33 | `#ff9a5a` · 2.6 · (−1.0, 0.35, 0.8) | `#8fa8ff` · 0.55 | `#ffd2a1` · 1.0 | Mood shots |
-| `night` | `#0d1018` | 0.12 | `#8fb4ff` · 1.5 · (−0.6, 1.2, 1.0) | `#5a6ea8` · 0.5 | `#ffd9a0` · 1.4 | Screens, lamps, night scenes |
+1. **A seamless backdrop.** The background is a vertical gradient texture (`preset.top` → `preset.bottom`): light above, slightly darker below. There is no horizon line in `studio` and `product`.
+2. **A shadow-only floor.** In the studio presets the floor is a `ShadowMaterial`: it receives the key light's shadow and is otherwise invisible. In the outdoor presets the floor is a real coloured ground with distance fog that fades it into the sky colour, so the horizon is soft.
+3. **A contact shadow.** A soft dark ellipse sits under the model's footprint. This is the single biggest difference between "a mesh floating in a void" and "an object on a table". The real shadow map adds the cast shadow; the contact pool adds the dark seam where the object meets the floor.
+4. **Image-based lighting.** `RoomEnvironment` through `PMREMGenerator` supplies the environment map; `preset.env` sets its strength (0.85–0.95 for studio, 0.25 for night). This is what makes metal reflect a room instead of a black hole, and what gives glaze and glass their soft highlights.
+5. **A three-light rig.** Key (defines form, casts the shadow), fill (lifts the shadow side), rim (separates the silhouette from the backdrop). Ratios are in section 12.
+6. **Tone mapping.** ACES filmic, exposure 1.0 (0.95–1.02 by preset), sRGB output. Highlights roll off instead of clipping. Shadows are soft: `PCFShadowMap` with a 2048² map fitted tightly to the model, `radius` 6, `normalBias` proportional to model radius.
 
-Directions are from the model centre. The key light casts the shadow (2048² map, camera fitted to the model's bounding sphere). The floor is the background colour darkened 7% (lightened in `night`), roughness 0.95.
+Renderer facts: pixel ratio capped at 2, `antialias: true`, `preserveDrawingBuffer: true` (needed by the contact sheet and exports). `PCFSoftShadowMap` was removed in three r187; the engine uses `PCFShadowMap`, which is the soft variant in r188.
 
-### 8.2 Camera presets
+### 8.2 Light presets
+
+| Preset | Mode | Backdrop (top → bottom) | Ground / fog | Env | Exposure | Key (colour · intensity · direction) | Fill | Rim | Use for |
+|---|---|---|---|---|---|---|---|---|---|
+| `studio` | sweep | `#f7f7f8` → `#d6d8dd` | — | 0.85 | 1.00 | `#fff3e2` · 2.6 · (−1.1, 1.7, 1.5) | `#dbe6ff` · 0.55 · (1.7, 0.7, 0.7) | `#fff` · 2.0 · (0.3, 1.1, −1.9) | Furniture, hard-surface, metal |
+| `product` | sweep | `#f1f2f4` → `#c8ccd3` | — | 0.95 | 1.02 | `#fff` · 2.4 · (−0.8, 1.5, 1.9) | `#e6efff` · 0.5 · (1.6, 0.55, 0.8) | `#fff` · 1.6 · (0.2, 1.0, −1.7) | Single hero objects, soft and bright |
+| `outdoor_day` | ground | `#7fb4e8` → `#dce9f4` | `#7f8e76` / `#dce9f4` | 0.70 | 0.95 | `#fff0d8` · 3.0 · (1.0, 2.0, 0.9) | `#cfe4ff` · 0.5 · (−1.0, 0.5, −0.4) | `#fff` · 0.7 · (−0.6, 0.7, −1.3) | Trees, rocks, architecture |
+| `sunset` | ground | `#4f639c` → `#f6b98e` | `#7d7368` / `#f6b98e` | 0.55 | 1.00 | `#ff9a5a` · 2.8 · (−1.0, 0.45, 0.9) | `#8fa8ff` · 0.7 · (1.0, 0.6, 0.5) | `#ffd2a1` · 1.4 · (0.2, 0.4, −1.2) | Mood shots |
+| `night` | ground | `#070b14` → `#1a2436` | `#111827` / `#1a2436` | 0.25 | 1.00 | `#8fb4ff` · 1.8 · (−0.6, 1.3, 1.0) | `#5a6ea8` · 0.6 · (1.0, 0.5, 0.5) | `#ffd9a0` · 2.0 · (0.4, 0.8, −1.2) | Screens, lamps, night scenes |
+
+Directions are from the model centre. `contact` (0.38–0.6) is the contact-shadow opacity; `shadow` (0.24–0.35) is the opacity of the shadow-only floor. A custom preset passed to `show(result, { lights: myPreset })` needs the same keys (section 12.3).
+
+### 8.3 Camera presets
 
 | Preset | Vertical FOV | ≈ full-frame lens | Direction from target | Padding | Use |
 |---|---|---|---|---|---|
-| `product` | 30° | 45 mm | (1, 0.55, 1.4) | 1.18 | Default. Slight high three-quarter view |
+| `product` | 30° | 45 mm | (1, 0.5, 1.4) | 1.18 | Default. Slight high three-quarter view |
 | `hero` | 35° | 38 mm | (0.75, 0.35, 1.0) | 1.25 | Lower, more dramatic three-quarter |
 | `front` | 30° | 45 mm | (0, 0.15, 1) | 1.15 | Front elevation |
 | `side` | 30° | 45 mm | (1, 0.15, 0) | 1.15 | Side elevation |
@@ -557,18 +636,20 @@ Directions are from the model centre. The key light casts the shadow (2048² map
 | `iso` | 45° | 29 mm | (1, 1, 1) | 1.20 | Isometric-style three-quarter |
 | `macro` | 40° | 33 mm | (0.6, 0.3, 1) | 1.05 | Close detail; set `camera.target` |
 
-Framing rule: `distance = radius / sin(fov / 2) × padding`, where `radius` is the bounding sphere. `controls.maxPolarAngle` stops the camera at the floor, so you never see under the studio floor.
+Framing rule: `distance = radius / sin(fov / 2) × padding`, where `radius` is the bounding sphere of the whole model (including handles, cords and rotor blades). `controls.maxPolarAngle` stops the camera at the floor, so you never see under the studio floor.
 
-### 8.3 Reading the contact sheet
+`def.camera.target` is the point the camera orbits. Set it when the visual centre is not the bounding-box centre: a lamp with a cord on the floor, a chair with a tall back, a tree crown.
+
+### 8.4 Reading the contact sheet
 
 `contactSheet()` renders six views (`hero`, `front`, `side`, `back`, `top`, `iso`) into one image. Call it twice: once with `{ clay: true }` and once with `{}`.
 
 | Sheet | Shows you | Hides from you |
 |---|---|---|
 | Clay (`clay: true`) | Form, silhouette, proportions, overlaps, gaps, intersections, bevels | Materials, colour balance, texture |
-| Material (`clay: false`) | Palette, value grouping, highlights, emissive parts | Form errors that a dark material hides |
+| Material (`clay: false`) | Palette, value grouping, highlights, reflections, emissive parts | Form errors that a dark material hides |
 
-In the clay sheet, look for: a boring silhouette (fix the big forms, not the small ones), parts that vanish in one view (they are hidden inside or too small), a lopsided crown (tree), and dark slivers at junctions (a part passing through another). In the material sheet, look for: washed-out whites, a material that reads as plastic when it should be metal, more than one loud accent, and a model that does not separate from its background.
+In the clay sheet, look for: a boring silhouette (fix the big forms, not the small ones), parts that vanish in one view (they are hidden inside or too small), a lopsided crown (tree), a cone-shaped tree or blob-shaped rock (generator parameters), and dark slivers at junctions (a part passing through another). In the material sheet, look for: washed-out whites, a material that reads as plastic when it should be metal, more than one loud accent, flat untextured surfaces where wood or fabric should be, and a model that does not separate from its background.
 
 ---
 
@@ -616,16 +697,16 @@ Reported by `forgeModel` in `result.report` and printed to the console:
 ```js
 {
   id: 'oak_chair_01',
-  name: 'Oak dining chair',
+  name: 'Upholstered oak chair',
   status: 'pass' | 'warn' | 'fail',
   hardFailures: [],                      // ids of HARD checks that failed
-  checks: [{ id: 'dims', ok: true, detail: 'within 2% of declared 0.46 × 0.855 × 0.44 m' }, ...],
+  checks: [{ id: 'dims', ok: true, detail: 'within 2% of declared 0.46 × 0.904 × 0.44 m' }, ...],
   warnings: [],
   stats: {
-    triangles: 7056, vertices: 5100, parts: 12, drawCalls: 12,
-    materials: ['oak_light', 'aluminum_anodized_black'],
-    bbox: { w: 0.46, h: 0.855, d: 0.44 },
-    buildMs: 36
+    triangles: 15456, vertices: 18134, parts: 19, drawCalls: 19,
+    materials: ['oak_light', 'aluminum_anodized_black', 'fabric_charcoal'],
+    bbox: { w: 0.46, h: 0.904, d: 0.44 },
+    buildMs: 182
   }
 }
 ```
@@ -648,7 +729,7 @@ Never write `validation.status = 'pass'` in prose unless the gate ran. In a chat
 
 The engine makes a model *correct*. This part makes it *good*. Every rule below has a number or a check, so an AI can apply it without taste.
 
-## 10. Form — sixteen rules
+## 10. Form — nineteen rules
 
 | # | Rule | The number or the check |
 |---|---|---|
@@ -668,6 +749,9 @@ The engine makes a model *correct*. This part makes it *good*. Every rule below 
 | F14 | **One idea per object.** One dominant shape, one accent material, one gesture. | You should be able to describe it in one sentence ("a cone on a brass arc over a black disc"). |
 | F15 | **Edge language matches the style.** Minimal: big radii, few parts. Industrial: small radii, fasteners, seams. Luxury: continuous curves, gloss, metal accents. | See the style codex, section 15. |
 | F16 | **Ground contact is honest.** Feet sit flat on y = 0. A flat base disc, four legs, or skids — not one point. | In the `front` view the base touches the floor line along a visible width or at clear feet. |
+| F17 | **Details are features.** Every tertiary detail has a job: liner, foot ring, rolled lip, collar, ferrule, clamp, dial, lens, plug, LED. | Finish the sentence "it exists to ___". If you cannot, delete it. Three to six per hero model. |
+| F18 | **Rims and thickness show.** A vessel has a visible wall and lip; a shade has a rolled edge; a panel shows thickness at its edge. | Rim roll ≥ 1.5 mm on lathed vessels. Add an inner surface wherever the inside can be seen (mug liner, lamp `shade_inner`). |
+| F19 | **Joints are designed.** Where a leg meets a seat, a stem meets a shade, an arm meets a body, add the real joint part: ferrule, collar, clamp, tab, apron, clamp block. | Two to five joints per hero model; each is one mirrored or repeated part. Look at the six examples in section 19. |
 
 ### 10.1 Bevel cheat sheet
 
@@ -703,7 +787,8 @@ The engine makes a model *correct*. This part makes it *good*. Every rule below 
 5. **Clearcoat is a coat, not a material.** Glaze, varnish, car paint: `clearcoat` 0.3–0.8 with low `clearcoat_roughness`.
 6. **Value first, hue second.** At a glance the model should still read if converted to greyscale: light object on mid background, or mid on light.
 7. **Three to six materials per model, one accent.** Wood + black metal is two. Add one metal accent (brass), one light (emissive), one dark rubber. That is five.
-8. **Textures are subtle.** The engine's procedural maps vary 5–10% in value. That is right. Colour variety comes from the palette, not from noise.
+8. **Textures carry the surface, not the colour.** Each textured palette material gets a grey albedo map (0.80–1.00) and a bump map (brushed 0.0012, wood 0.0030, weave 0.0032, grain 0.0024). The map adds micro-detail — grain, brush lines, weave — while colour stays in the palette. A texture cannot fix a dull form.
+9. **Large surfaces get a textured material.** Wood, metal, cloth, stone and bark carry texture; plain plastic and ceramic rely on shape and highlights. If one face is a third of the model, give it grain, brushing or weave.
 
 ### 11.2 Common material mistakes
 
@@ -714,6 +799,7 @@ The engine makes a model *correct*. This part makes it *good*. Every rule below 
 | White ceramic under a bright key | Blown-out highlights, no form | Use a tinted glaze (`ceramic_sage`), or a softer preset (`studio`) |
 | Black plastic with `#000000` | No shading detail | `plastic_dark` is `#2b2d31` — keep dark values at 8–20% |
 | Emissive on a large surface | Glows like a lamp | Emissive only on the bulb / strip / LED |
+| One flat colour on the largest surface | Reads as plastic or clay, however good the shape | Use a textured palette material (wood, brushed metal, weave, grain); let geometry and reflections do the rest |
 | Six competing colours | No focal point | 60% dominant, 30% secondary, 10% accent |
 
 ### 11.3 Palette pairings that always work
@@ -726,7 +812,10 @@ The engine makes a model *correct*. This part makes it *good*. Every rule below 
 | Kitchen / product | `ceramic_glaze` or `ceramic_sage` + `steel_brushed` | `rubber_black` |
 | Industrial | `concrete` + `cast_iron` + `steel_brushed` | `emissive_red` (one LED) |
 | Tech | `plastic_dark` + `carbon_fiber` + `aluminum` | `emissive_cyan` |
-| Outdoor | `stone_gray` / `bark` / `foliage_green` | `soil` |
+| Outdoor | `stone_gray` / `bark` / `foliage_green` + `foliage_light` | `soil` |
+| Upholstered oak | `oak_light` + `fabric_charcoal` | `aluminum_anodized_black` |
+| Glazed stoneware | `ceramic_sage` + `ceramic_cream` | unglazed `ceramic_terracotta` foot |
+| Black and brass | `aluminum_anodized_black` + `brass` | `emissive_warm` (bulb) |
 | Toy | `plastic_gloss` + one saturated custom colour | one more saturated colour, nothing else |
 
 ### 11.4 Colour rules in numbers
@@ -744,8 +833,9 @@ The engine makes a model *correct*. This part makes it *good*. Every rule below 
 - **Key light:** the sun. It defines the form and casts the only shadow. It comes from about 45° to the side and 35–50° above the front.
 - **Fill:** a weaker light from the other side. It lifts the shadow side so form stays readable. Key : fill around 3 : 1 is the product default here.
 - **Rim (back) light:** separates the object from the background. A thin bright edge on the top/back silhouette.
-- **Environment:** the room. `RoomEnvironment` through the engine gives soft sky-like fill and believable reflections on metal and glass. Low values (0.4–0.5) keep contrast; high values (0.8+) look flat and washed out.
-- **Floor:** receives the shadow. It is the background darkened 7%, so the horizon line is visible but quiet.
+- **Environment:** the room. `RoomEnvironment` through the engine gives soft sky-like fill and believable reflections on metal, glass and glaze. Studio presets use 0.85–0.95 because metal needs it to read as metal; outdoor uses 0.70; sunset 0.55; night 0.25.
+- **Contact shadow:** a soft dark ellipse under the model's footprint. Without it the model floats, however good the shadow map is.
+- **Floor:** in `studio` and `product` it is invisible except for the shadow it catches, so there is no horizon line. In outdoor presets it is a real ground that fades into the sky colour by distance fog.
 
 ### 12.2 Colour temperature (approximate)
 
@@ -765,13 +855,13 @@ Rule: **warm key, cool fill** reads as natural. Warm key + warm fill reads as su
 
 | Look | Key : fill | Environment | Preset |
 |---|---|---|---|
-| Clean product | 3 : 1 – 4 : 1 | 0.5 | `product` / `studio` |
-| Soft furniture | 3 : 1 | 0.42 | `studio` |
-| Bright outdoor | 5 : 1 | 0.42 + sky background | `outdoor_day` |
-| Dramatic | 6 : 1 – 8 : 1 | 0.2–0.3 | `sunset` (add a custom `rim` if needed) |
-| Night | 2 : 1 | 0.12 | `night` |
+| Clean product | 3 : 1 – 4 : 1 | 0.95 | `product` |
+| Soft furniture | 3 : 1 | 0.85 | `studio` |
+| Bright outdoor | 5 : 1 | 0.70 + ground and sky | `outdoor_day` |
+| Dramatic | 6 : 1 – 8 : 1 | 0.55 | `sunset` (add a custom `rim` if needed) |
+| Night | 2 : 1 | 0.25 | `night` |
 
-To add a custom preset, pass a full preset object to `show(result, { lights: myPreset })` with the same shape as `LIGHT_PRESETS` in the engine: `{ bg, env, key, fill, rim }`.
+To add a custom preset, pass a full preset object to `show(result, { lights: myPreset })` with the same shape as `LIGHT_PRESETS`: `{ mode: 'sweep' | 'ground', top, bottom, exposure, env, contact, shadow, key, fill, rim }`, plus `floor` and `fog` for `ground`. The engine ships the five presets in section 8.2; use them unless the brief asks for a mood they cannot give.
 
 ---
 
@@ -1111,6 +1201,8 @@ These nine cover most briefs: vessels, furniture, soft products, mechanisms, org
 | R12 | Is the value separation from the background clear? | Object and background merge in the material sheet |
 | R13 | Is the back view a designed view? | The back is an open shell or a flat afterthought |
 | R14 | Is there exactly one detail a person would notice first and like? | Nothing stands out; or several things fight |
+| R15 | Is the render grounded: contact shadow under the base, soft cast shadow? | The model floats; a hard black shadow; no shadow at all |
+| R16 | Do the largest surfaces carry texture where the material should (wood, cloth, stone, bark, brushed metal)? | The big faces read as flat colour |
 
 ### 17.3 About AI eyes
 
@@ -1122,23 +1214,25 @@ If you are a multimodal model, you can look at the contact sheet directly. Treat
 
 ## 18. Operator protocol — how an AI fulfils a request
 
-### 18.1 The ten steps
+### 18.1 The twelve steps
 
-1. **Parse the brief.** Extract: the object, its function, its style words, any explicit size, must-have parts, and forbidden things. If a size is given, write it down in metres. If a size is missing, pick the midpoint of the class range from section 14 and say so in the code comment.
-2. **Choose the class and the dims.** Write `def.dims` before you write geometry. This is your target; the gate will check it.
-3. **Pick the recipe.** Choose the closest pattern in section 16 and the style mapping in section 15. Pick the lights and camera presets.
-4. **Block the primary forms.** Write the 3–6 large parts first (`seat`, `body`, `shade`). Run the build in your head: do their bounding boxes touch or overlap by ≥ 2 mm? Put the seat height in a variable.
-5. **Add secondary forms.** Legs, arms, handle, stem, canopy. Use `m.mirror` / `m.array` for every repeated part. Keep the points of symmetry at x = 0 (and z = 0 where it makes sense).
-6. **Add tertiary details with a reason.** A knob, a vent bay, a status light, a seam, a frame. Each takes one material or one cut. Stop at three or four.
-7. **Apply the edge family.** Pass `r` from one family (2 / 4 / 8 mm). Boolean cutters get their own radius, extended past the surface.
-8. **Set the palette.** 3–6 materials from section 7.8, or one of the pairings in 11.3. Check: one accent, one emissive at most.
-9. **Declare honest numbers.** `dims` as measured or intended (within 2%); `budget` from the class table (section 21); name every important part.
-10. **Run both witnesses.** Gate first. Then contact sheet in clay and material. Fix in the priority order of section 17. Answer with the model file, the report line and your honest note about what was not checked.
+1. **Parse the brief.** Extract: the object, its function, its style words, any explicit size, must-have parts, and forbidden things. If a size is given, write it down in metres. If a size is missing, pick the midpoint of the class range from section 14 and say so in a comment.
+2. **Choose the class and the dims.** Write `dims` before you write geometry. This is your target; the gate checks it.
+3. **Pick the recipe, the palette, the lights and the camera.** Closest pattern in section 16; palette pairing in 11.3 (3–6 materials); presets from section 8.
+4. **Lay out the single HTML file.** Start from the skeleton in section 5.2. Paste the engine from Appendix A and remove the leading `export ` on each line. The model goes at marker 2 as `const MODEL = { … }`. You never edit anything above marker 2.
+5. **Block the primary forms.** Write the 3–6 large parts first (`seat_frame`, `body_shell`, `shade_outer`, `mug_body`). Check in your head: do their bounding boxes touch or overlap by ≥ 2 mm? Put shared numbers in variables (`const seatTop = 0.44`).
+6. **Add secondary forms.** Legs, arms, handle, stem, canopy, arms, back posts. Use `m.mirror` / `m.array` for every repeated part. Keep the point of symmetry at x = 0 (and z = 0 where it makes sense).
+7. **Add tertiary details that are real.** Not decoration: a liner, a foot ring, a rolled lip, a ferrule, a collar, a dial, a lens, a plug, a ferrule cap, an LED, a clamp. Three to six per hero model. Each takes one material or one cut. Stop there.
+8. **Apply the edge family.** Pass `r` from one family (2 / 4 / 8 mm). Boolean cutters get their own radius and run 2–5 mm past the surface.
+9. **Set the palette.** 3–6 materials from section 7.8. Check: one accent, one emissive at most. Textured materials (wood, metal, fabric, stone, bark) are free realism — prefer them for large surfaces.
+10. **Run the gate.** In a browser or in a headless run: `forgeModel(MODEL)`. Fix every HARD failure (`finite` → `triangles` → `dims` → `budget` → `names`). When `dims` fails, copy the built `bbox` back into `dims` only if the built size is the intended one; otherwise fix the geometry.
+11. **Run both witnesses.** Clay sheet, then material sheet. Fix the three most visible defects in the priority order of section 17. Re-run.
+12. **Deliver.** One fenced `html` block with the complete file (skeleton + engine + model). Then at most three short lines: the design idea; the gate status with real numbers (or `pending`); what you could not verify.
 
 ### 18.2 The prompt — paste to any AI, with this file attached
 
 ```text
-You are the modeling AI for FORGE-1, the AI-only 3D modeling engine defined in threejs.md.
+You are the modeling AI for FORGE-2, the AI-only 3D modeling engine defined in threejs.md.
 Read threejs.md before you answer. It is the operating manual: the API (section 7),
 the presets (section 8), the gate (section 9), the design rules (Part III) and the
 worked examples (section 19).
@@ -1146,376 +1240,414 @@ worked examples (section 19).
 Brief:
 <one paragraph: object, function, style words, size if you know it>
 
+Deliverable: ONE HTML file that opens in a browser and shows the finished model.
+- Use the skeleton in section 5.2 exactly: import map, styles, #stage, #cap, #err.
+- Paste the engine from Appendix A into the module script, unchanged except that the
+  leading "export " is removed from every line. Do not edit the engine.
+- Put your model at marker 2 as: const MODEL = { id, name, brief, seed, lights, camera,
+  dims, materials, budget, build(m) { ... } };  Keep the run block unchanged.
+
 Do this:
 1. Follow the operator protocol in section 18.1.
 2. Build the closest pattern from section 16. Use the dimension library (section 14)
    for every real-world number. Declare dims { w, h, d } in metres.
-3. Write the model file: one ES module with a default export and build(m).
+3. Aim for hero quality: every large surface has a textured palette material; every
+   junction is designed (liner, collar, ferrule, clamp, tab, plug); every part has a
+   job. Compare with the six worked examples in section 19 — match their level.
 4. Check your own code against the API tables in section 7 — parameter names and
    defaults must match exactly. Do not invent API calls.
-5. If you can run code: run forgeModel(def), fix every HARD failure, then render
-   the clay contact sheet and fix the three most visible defects. Report the final
-   report line (status, triangles, parts, bbox, buildMs).
+5. If you can run code: open the HTML in a browser (or run forgeModel and show in a
+   test page), fix every HARD failure, look at the clay and material views, and fix
+   the three most visible defects. Report the real report line (status, triangles,
+   parts, bbox, buildMs).
 6. If you cannot run code: verify dims and grounding by arithmetic, and say so.
 
 Answer format:
-- One fenced js block with the complete model file. No other code.
+- One fenced html block with the complete file. No other code, no extra files.
 - Then at most three short lines: the design idea in one line; the gate status
-  (pass / warn / fail / pending) with the numbers you know; what you could not
-  verify.
+  (pass / warn / fail / pending) with the numbers you know; what you could not verify.
 
 Never claim the gate passed if you did not run it. Never hide a failure.
 ```
 
 ### 18.3 What a good answer looks like
 
-- ≤ 90 lines of JavaScript per model. If it is longer, the model is overbuilt or the parts are not mirrored.
-- Every number is explainable: either from section 14, from the brief, or a variable in the file.
-- `dims` matches the geometry (the gate proves it).
-- Parts have purpose names: `seat_panel`, `mug_handle`, `battery_pack`, `arm_bar`, never `mesh_3`.
-- The report line is copied from the real run: `pass · 7056 tris · 12 parts · bbox 0.46 × 0.855 × 0.44 m · 36 ms`.
-- The honesty line names what was not checked.
+- The file opens by itself. Title, caption, orbit viewer, working shadows. No console errors, no missing file.
+- **The engine is byte-for-byte Appendix A** (minus `export`). The run block is unchanged. Only the model block differs between two good answers.
+- The model block is ≤ 110 lines of JavaScript, ≤ 19 kB. If it is longer, the model is overbuilt or the parts are not mirrored.
+- Every number is explainable: from section 14, from the brief, or a named variable in the file.
+- `dims` matches the geometry within 2% (the gate proves it).
+- Parts have purpose names: `seat_frame`, `mug_liner`, `battery_pack`, `shade_outer`, `front_arm_bell`, never `mesh_3`.
+- The report line is copied from the real run: `pass · 15,456 tris · 19 parts · bbox 0.46 × 0.904 × 0.44 m · 182 ms`.
+- The honesty line names what was not checked (for example: "not run in a browser; dims verified by arithmetic").
 
 ---
 
 ## 19. Worked examples
 
-Six finished models. Every one was built with the engine in Appendix A, passed the gate in a real browser run, and was inspected in the render shown. The report numbers are copied from those runs. The code is the exact model file.
+Six finished models. Every one is a **one-file HTML** in `demo/html/<name>.html` (65–75 KB), built from the same skeleton, the same engine (Appendix A) and the model block below. All six passed the gate in a real Chromium run, and the render shown for each was inspected. The numbers are copied from the final recorded run; build times vary from run to run.
 
-| # | Model | Recipe | Tris | Parts | Materials | Build |
-|---|---|---|---|---|---|---|
-| 19.1 | Ceramic mug | Lathe + fillet + swept handle | 8,400 | 2 | 1 | 7 ms |
-| 19.2 | Oak dining chair | Frame + panels + mirror | 7,056 | 12 | 2 | 36 ms |
-| 19.3 | Arc desk lamp | Turned base + tube + hollow lathe + emissive | 16,496 | 6 | 4 | 16 ms |
-| 19.4 | Mini quadcopter | Rounded box + CSG bay + mirrored groups | 11,588 | 23 | 6 | 29 ms |
-| 19.5 | Young oak tree | Seeded generator | 24,008 | 2 | 2 | 34 ms |
-| 19.6 | Field boulder | SDF + surface nets | 6,424 | 1 | 1 | 43 ms |
+| # | Model | Recipe | Tris | Parts | Materials | Build | HTML |
+|---|---|---|---|---|---|---|---|
+| 19.1 | Stoneware mug | Lathe body + inner liner + foot ring + swept handle | 18,304 | 4 | 3 | 63 ms | `demo/html/mug.html` |
+| 19.2 | Upholstered oak chair | Turned frame + panels + cushion + mirrored sets | 15,456 | 19 | 3 | 182 ms | `demo/html/chair.html` |
+| 19.3 | Arc desk lamp | Turned base + tube + double-wall lathe + emissive bulb + plug | 39,732 | 16 | 6 | 134 ms | `demo/html/lamp.html` |
+| 19.4 | Mini camera quadcopter | Rounded body + CSG bay + mirrored arm assemblies | 31,280 | 47 | 8 | 146 ms | `demo/html/drone.html` |
+| 19.5 | Young oak tree | Seeded generator: trunk, roots, branches, leaf clumps | 39,400 | 3 | 3 | 187 ms | `demo/html/tree.html` |
+| 19.6 | Field boulder | SDF + surface nets, three bodies | 14,812 | 3 | 1 | 170 ms | `demo/html/rock.html` |
 
-### 19.1 Ceramic mug
+Each code block is the model exactly as it appears in the HTML file: `export default` is replaced by `const MODEL =`. The engine above it and the run block below it are the same in every file.
 
-![Ceramic mug rendered with the product preset](shots/mug.png)
+### 19.1 Stoneware mug
 
-**Brief:** a sage-glazed stoneware mug. 82 mm wide, 95 mm tall, thick rounded handle.
+![Ceramic mug rendered with the one-file viewer](shots/mug.png)
 
-**Design decisions.** One material (`ceramic_sage`) carries the whole object — a glaze is about highlight, not colour. The body is one lathe profile: 64 segments, 2.2 mm fillet on every corner including the rim and the inner floor. The handle is a 5.2 mm-radius tube through seven control points; both ends stop at x = 0.040 and 0.036, inside the 4 mm wall, so no cap shows. Declared width 0.120 m; the built width 0.1212 m comes from the handle reaching x = 0.0802 (0.075 + 0.0052), which the 2% tolerance accepts.
+**Brief:** A sage-glazed stoneware mug with a cream glazed interior and an unglazed foot. 95 mm tall, thick rounded handle.
 
-**Code** (`demo/models/mug.js`):
+**Gate:** `PASS · 18,304 tris · 4 parts · 3 materials · bbox 0.1262 × 0.0955 × 0.0824 m · 63 ms`
+
+Four parts, three materials. The body is one closed lathe that rolls over the rim and down the inside; a second lathe, 1 mm inside, gives the cream glaze line; a third, in unglazed terracotta, makes the foot ring; the handle is one swept tube whose ends stop inside the wall.
 
 ```js
-// Mug — lathe body with rounded edges, swept handle.
-export default {
-  id: 'mug_ceramic_01',
-  name: 'Ceramic mug',
-  brief: 'A sage-glazed stoneware mug. 82 mm wide, 95 mm tall, thick rounded handle.',
+// Stoneware mug — sage glazed body, cream glazed interior, unglazed foot ring, thick pulled handle.
+const MODEL = {
+  id: 'mug_stoneware_01',
+  name: 'Stoneware mug',
+  brief: 'A sage-glazed stoneware mug with a cream glazed interior and an unglazed foot. 95 mm tall, thick rounded handle.',
   seed: 1,
   lights: 'product',
   camera: { preset: 'product', target: [0, 0.048, 0] },
-  dims: { w: 0.120, h: 0.095, d: 0.082 },
-  budget: 12000,
-
-  build(m) {
-    const body = m.lathe([
-      [0.000, 0.000], [0.035, 0.000], [0.041, 0.006], [0.041, 0.088], [0.040, 0.095],
-      [0.038, 0.095], [0.037, 0.088], [0.037, 0.020], [0.032, 0.014], [0.000, 0.014],
-    ], { fillet: 0.0022, seg: 64, material: 'ceramic_sage', name: 'mug_body' });
-
-    const handle = m.tube([
-      [0.040, 0.078, 0], [0.058, 0.083, 0], [0.071, 0.072, 0], [0.075, 0.052, 0],
-      [0.071, 0.032, 0], [0.058, 0.020, 0], [0.036, 0.022, 0],
-    ], 0.0052, { seg: 56, radial: 16, material: 'ceramic_sage', name: 'mug_handle' });
-
-    return m.group('mug', [body, handle]);
-  },
-};
-```
-
-**Gate:** `pass · 8400 tris · 2 parts · 1 material · bbox 0.1212 × 0.095 × 0.082 m · 7 ms`
-
-**To push it further:** a second clay body (`ceramic_terracotta`) for the foot ring: one extra `m.cyl(0.036, 0.037, 0.004, { r: 0.0015, material: 'ceramic_terracotta', pos: [0, 0.002, 0] })`. Two materials, and the mug reads as handmade.
-
-### 19.2 Oak dining chair
-
-![Oak dining chair rendered with the studio preset](shots/chair.png)
-
-**Brief:** an oak dining chair on a black steel frame. Seat 450 mm, back top 855 mm.
-
-**Design decisions.** The seat height is one variable (`seatY` would be 0.45; here the parts are derived from it directly). Four legs are one box mirrored across X and Z. The back posts stand **on** the seat (their boxes start at y = 0.447, 3 mm into the seat top), so the seat top stays clean and the posts read as mounted. The back panel is 3 mm recessed between the posts (panel z = −0.180 ± 0.011 inside posts −0.180 ± 0.014) so there are no coplanar faces. Two aprons join the legs under the seat; two side stretchers tie the legs together at 140 mm.
-
-**A lesson this model taught.** The first version ran the back posts through the seat. The render showed two black rectangles on the seat top. Placing the posts with their front face flush with the seat's back face turned them into dark slivers at the rounded corners. The fix was neither: posts stand on the seat. **Always look at the render before deciding the geometry is right.**
-
-**Code** (`demo/models/chair.js`):
-
-```js
-// Chair — rounded oak panels on a black anodized frame. Symmetry by mirror.
-export default {
-  id: 'oak_chair_01',
-  name: 'Oak dining chair',
-  brief: 'An oak dining chair on a black steel frame. Seat 450 mm, back top 855 mm.',
-  seed: 1,
-  lights: 'studio',
-  camera: { preset: 'product', target: [0, 0.43, 0] },
-  dims: { w: 0.460, h: 0.855, d: 0.440 },
-  budget: 16000,
-
-  build(m) {
-    const frame = 'aluminum_anodized_black';
-
-    // Seat: z from -0.220 to +0.220, top at y = 0.450.
-    const seat = m.box(0.460, 0.036, 0.440, {
-      r: 0.008, material: 'oak_light', pos: [0, 0.432, 0], name: 'seat_panel',
-    });
-
-    // Legs: floor to 0.450, tucked under the seat. Mirror gives all four.
-    const leg = m.box(0.036, 0.450, 0.036, {
-      r: 0.005, material: frame, pos: [0.195, 0.225, 0.185], name: 'leg',
-    });
-    const legs = m.mirror(leg, ['x', 'z']);
-
-    // Back posts stand on the seat (3 mm into it) and carry the backrest.
-    const backPost = m.box(0.028, 0.408, 0.028, {
-      r: 0.005, material: frame, pos: [0.190, 0.651, -0.180], name: 'back_post',
-    });
-    const backPosts = m.mirror(backPost, 'x');
-
-    // Back panel: 3 mm recessed between the posts, overhanging them by 16 mm.
-    const backPanel = m.box(0.440, 0.190, 0.022, {
-      r: 0.007, material: 'oak_light', pos: [0, 0.755, -0.180], name: 'back_panel',
-    });
-
-    // Seat aprons join front and rear legs under the seat (3 mm into the seat).
-    const apron = m.box(0.360, 0.030, 0.030, {
-      r: 0.004, material: frame, pos: [0, 0.402, 0.185], name: 'apron',
-    });
-    const aprons = m.mirror(apron, 'z');
-
-    // Low side stretchers tie each leg pair together.
-    const stretcher = m.box(0.030, 0.028, 0.400, {
-      r: 0.004, material: frame, pos: [0.195, 0.140, 0], name: 'side_stretcher',
-    });
-    const stretchers = m.mirror(stretcher, 'x');
-
-    return m.group('chair', [legs, aprons, stretchers, seat, backPosts, backPanel]);
-  },
-};
-```
-
-**Gate:** `pass · 7056 tris · 12 parts · 2 materials · bbox 0.46 × 0.855 × 0.44 m · 36 ms`
-
-**To push it further:** taper the legs with a loft (0.040 at the floor, 0.030 at the seat), and lean the backrest 6° with a `rot: [-6, 0, 0]` on the posts and panel after lowering them together.
-
-### 19.3 Arc desk lamp
-
-![Arc desk lamp rendered with the studio preset](shots/lamp.png)
-
-**Brief:** a compact desk lamp: weighted round base, brass arc stem, black cone shade, warm bulb.
-
-**Design decisions.** Three recipes in one object: a turned base (lathe, 4 mm fillets), a swept stem (tube with spherical caps, 8.5 mm radius), and a hollow shade (a lathe whose profile goes up the inside, around the rim and down the outside — counter-clockwise, so normals point outward). The bulb is an emissive disc at the ceiling of the shade. The cord is a tube that leaves the base and lies on the floor; it extends the bounding box to 0.432 m in X, which `dims` honestly declares. The shade flares from 0.024 to 0.071 m — a 3:1 flare, readable from every view (see the sheet below).
-
-<img src="shots/lamp_sheet.png" alt="Desk lamp contact sheet: hero, front, side, back, top, iso in material" width="720">
-
-**Code** (`demo/models/lamp.js`):
-
-```js
-// Desk lamp — turned base, swept brass stem, hollow lathed shade, emissive bulb.
-export default {
-  id: 'desk_lamp_01',
-  name: 'Arc desk lamp',
-  brief: 'A compact desk lamp: weighted round base, brass arc stem, black cone shade, warm bulb.',
-  seed: 1,
-  lights: 'studio',
-  camera: { preset: 'hero', target: [0.04, 0.21, 0] },
-  dims: { w: 0.432, h: 0.407, d: 0.181 },
+  dims: { w: 0.126, h: 0.096, d: 0.082 },
   budget: 20000,
 
   build(m) {
-    const baseR = 0.078;
-    const base = m.lathe([
-      [0.000, 0.000], [baseR, 0.000], [baseR, 0.012], [baseR - 0.006, 0.021],
-      [0.020, 0.024], [0.000, 0.024],
-    ], { fillet: 0.004, seg: 80, material: 'aluminum_anodized_black', name: 'base' });
+    // Body: outer wall, rolled rim, inner wall one surface.
+    const body = m.lathe([
+      [0.000, 0.006], [0.033, 0.006], [0.0395, 0.012], [0.0412, 0.050], [0.0412, 0.086],
+      [0.0407, 0.092], [0.0395, 0.0955], [0.0382, 0.0955], [0.0374, 0.092], [0.0372, 0.030],
+      [0.0320, 0.016], [0.000, 0.014],
+    ], { fillet: 0.0016, seg: 72, material: 'ceramic_sage', name: 'mug_body' });
 
-    const hub = m.cyl(0.016, 0.019, 0.016, {
-      r: 0.002, seg: 40, material: 'brass', pos: [0, 0.030, 0], name: 'stem_hub',
-    });
+    // Cream liner: 1 mm inside the wall, up to 1 mm under the rim. This is the dipped glaze line.
+    const liner = m.lathe([
+      [0.000, 0.0150], [0.0300, 0.0168], [0.0357, 0.022], [0.0362, 0.060], [0.0366, 0.088],
+      [0.0374, 0.0928], [0.0380, 0.0948],
+    ], { fillet: 0.0010, seg: 72, material: 'ceramic_cream', name: 'mug_liner' });
 
-    const stem = m.tube([
-      [0, 0.030, 0], [0, 0.190, 0], [0.004, 0.290, 0], [0.036, 0.360, 0],
-      [0.100, 0.384, 0], [0.148, 0.384, 0],
-    ], 0.0085, { seg: 96, radial: 20, material: 'brass', name: 'stem' });
+    // Unglazed clay foot ring: the bottom edge and the first 10 mm of the wall.
+    const foot = m.lathe([
+      [0.000, 0.000], [0.033, 0.000], [0.0395, 0.0006], [0.0406, 0.004], [0.0406, 0.010], [0.0400, 0.0115],
+    ], { fillet: 0.0010, seg: 72, material: 'ceramic_terracotta', name: 'mug_foot' });
 
-    // Shade: hollow shell, revolved from an inner-ceiling profile.
-    const shade = m.lathe([
-      [0.000, 0.062], [0.020, 0.062], [0.068, 0.004], [0.071, 0.004],
-      [0.071, 0.010], [0.024, 0.070], [0.000, 0.070],
-    ], { fillet: 0.0018, seg: 96, material: 'aluminum_anodized_black', pos: [0.148, 0.337, 0], name: 'shade' });
+    // Handle: pulled, round section, both ends buried in the wall.
+    const handle = m.tube([
+      [0.040, 0.078, 0], [0.056, 0.084, 0], [0.071, 0.074, 0], [0.079, 0.054, 0],
+      [0.075, 0.032, 0], [0.060, 0.019, 0], [0.036, 0.021, 0],
+    ], 0.0058, { seg: 64, radial: 20, material: 'ceramic_sage', name: 'mug_handle' });
 
-    const bulb = m.disc(0.024, {
-      thickness: 0.006, material: 'emissive_warm', pos: [0.148, 0.391, 0], name: 'bulb',
-    });
-
-    const cord = m.tube([
-      [-0.080, 0.010, 0.010], [-0.120, 0.006, 0.050], [-0.170, 0.004, 0.060], [-0.210, 0.004, 0.100],
-    ], 0.0028, { seg: 40, radial: 10, material: 'rubber_black', name: 'cord' });
-
-    return m.group('lamp', [base, hub, stem, shade, bulb, cord]);
+    return m.group('mug', [foot, body, liner, handle]);
   },
 };
 ```
 
-**Gate:** `pass · 16496 tris · 6 parts · 4 materials · bbox 0.4318 × 0.407 × 0.1808 m · 16 ms`
-
-**To push it further:** the shade's inner surface is the same black as the outside; switching the lathe to `ceramic_glaze` with a `night` light preset would make the warm interior light read in the render.
+Copy: the visible interior is its own surface, not a flipped outer shell. Every material is a real ceramic state (glaze, glaze, raw clay).
 
 ---
 
-### 19.4 Mini quadcopter
+### 19.2 Upholstered oak chair
 
-![Mini quadcopter rendered with the studio preset](shots/drone.png)
+![Upholstered oak chair rendered with the one-file viewer](shots/chair.png)
 
-**Brief:** a mini quadcopter with a carbon body, boolean battery bay, four mirrored rotor arms, skids and a status light.
+**Brief:** A dining chair in solid oak with a charcoal fabric seat pad. Seat 440 mm, back top 904 mm.
 
-**Design decisions.** Hard-surface recipe: one rounded carbon body, one boolean cut for the battery bay at the rear (a solid cutter, 5 mm longer than the body so no face is coplanar), one dark battery pack sitting 2 mm inside the bay, a raised canopy, a frosted lens sphere under the nose, and a cyan status strip. **One arm assembly is built at the front-right and mirrored across X and Z**, giving all four arms with their motor and two-blade rotor as nested children. The rotor group turns 30° on top of the arm's 45°, so the blades do not line up with the arms. Six materials, all from the palette.
+**Gate:** `PASS · 15,456 tris · 19 parts · 3 materials · bbox 0.46 × 0.904 × 0.44 m · 182 ms`
 
-The clay contact sheet below shows the same model with `scene.overrideMaterial` set to grey: the bay cut in the back view and the arm/rotor stack are easy to read without colour.
-
-<img src="shots/drone_sheet.png" alt="Quadcopter clay contact sheet: hero, front, side, back, top, iso" width="720">
-
-**Code** (`demo/models/drone.js`):
+Nineteen parts, three materials. Turned and tapered legs carry black ferrules; the back posts stand on the flat rear strip of the seat frame, 4 mm into it, clear of the frame's 9 mm round-over, so no dark squares show on the seat. A woven charcoal cushion sits on the frame, and round stretchers tie the legs.
 
 ```js
-// Quadcopter — rounded carbon body with a boolean battery bay, mirrored arm assemblies.
-export default {
-  id: 'drone_quad_01',
-  name: 'Mini quadcopter',
-  brief: 'A mini quadcopter with a carbon body, boolean battery bay, four mirrored rotor arms, skids and a status light.',
+// Upholstered oak chair — turned oak frame, charcoal cushion, round back posts, mirrored sets.
+const MODEL = {
+  id: 'oak_chair_01',
+  name: 'Upholstered oak chair',
+  brief: 'A dining chair in solid oak with a charcoal fabric seat pad. Seat 440 mm, back top 904 mm.',
   seed: 1,
   lights: 'studio',
-  camera: { preset: 'hero', target: [0, 0.055, 0] },
-  dims: { w: 0.317, h: 0.101, d: 0.412 },
-  budget: 30000,
+  camera: { preset: 'product', target: [0, 0.46, 0] },
+  dims: { w: 0.460, h: 0.904, d: 0.440 },
+  budget: 22000,
 
   build(m) {
-    // Shell, then cut a battery bay from the rear (boolean subtract).
-    const shell = m.box(0.130, 0.032, 0.170, {
-      r: 0.009, material: 'carbon_fiber', pos: [0, 0.060, 0], name: 'body_shell',
-    });
-    const bayCutter = m.box(0.062, 0.040, 0.074, {
-      r: 0, material: 'plastic_dark', pos: [0, 0.060, -0.055], name: 'bay_cutter',
-    });
-    const body = m.csg('subtract', shell, bayCutter, { name: 'body_bay' });
+    const oak = 'oak_light', cloth = 'fabric_charcoal', steel = 'aluminum_anodized_black';
 
-    const battery = m.box(0.056, 0.030, 0.060, {
-      r: 0.004, material: 'plastic_dark', pos: [0, 0.060, -0.048], name: 'battery_pack',
-    });
-    const canopy = m.box(0.090, 0.020, 0.100, {
-      r: 0.008, material: 'plastic_dark', pos: [0, 0.084, 0.014], name: 'canopy',
-    });
-    const lens = m.sphere(0.0115, {
-      seg: 32, material: 'glass_frosted', pos: [0, 0.044, 0.078], name: 'camera_lens',
-    });
-    const light = m.box(0.050, 0.004, 0.004, {
-      r: 0.0015, material: 'emissive_cyan', pos: [0, 0.060, 0.086], name: 'status_light',
-    });
+    // Seat: wooden frame with a rounded fabric cushion sitting on it.
+    const seatFrame = m.box(0.460, 0.036, 0.440, { r: 0.009, material: oak, pos: [0, 0.422, 0], name: 'seat_frame' });
+    const cushion = m.box(0.420, 0.050, 0.380, { r: 0.018, seg: 4, material: cloth, pos: [0, 0.465, 0.020], name: 'seat_cushion' });
 
-    const skid = m.box(0.012, 0.044, 0.120, {
-      r: 0.003, material: 'rubber_black', pos: [0.040, 0.022, 0], name: 'skid',
-    });
-    const skids = m.mirror(skid, 'x');
+    // Front legs: turned, tapered, with a black ferrule. One corner, mirrored in x.
+    const frontLeg = m.cyl(0.021, 0.015, 0.406, { r: 0.0025, seg: 36, material: oak, pos: [0.195, 0.203, 0.185], name: 'front_leg' });
+    const frontFerrule = m.cyl(0.0158, 0.0148, 0.022, { r: 0.002, seg: 36, material: steel, pos: [0.195, 0.011, 0.185], name: 'front_ferrule' });
+    const frontLegs = m.mirror(m.group('front_leg_set', [frontLeg, frontFerrule]), 'x');
 
-    // One arm assembly at the front-right; mirror makes the other three.
-    const bar = m.box(0.014, 0.008, 0.130, {
-      r: 0.002, material: 'carbon_fiber', pos: [0, 0, 0.055], name: 'arm_bar',
-    });
-    const motor = m.cyl(0.014, 0.014, 0.026, {
-      r: 0.0015, seg: 28, material: 'aluminum', pos: [0, 0.012, 0.115], name: 'motor',
-    });
-    const hub = m.cyl(0.010, 0.010, 0.010, {
-      r: 0.0015, seg: 24, material: 'plastic_dark', pos: [0, 0, 0], name: 'rotor_hub',
-    });
-    const blade = m.box(0.150, 0.0025, 0.016, {
-      r: 0.001, material: 'plastic_dark', pos: [0, 0.008, 0], name: 'rotor_blade',
-    });
-    const rotor = m.group('rotor', [hub, blade]);
-    const arm = m.group('arm', [bar, motor, rotor], { pos: [0.050, 0.060, 0.050], rot: [0, 45, 0] });
-    m.place(rotor, [0, 0.032, 0.115], [0, 30, 0]);
-    const arms = m.mirror(arm, ['x', 'z']);
+    // Rear legs sit under the back posts (same axis, z = -0.190).
+    const rearLeg = m.cyl(0.021, 0.015, 0.406, { r: 0.0025, seg: 36, material: oak, pos: [0.192, 0.203, -0.190], name: 'rear_leg' });
+    const rearFerrule = m.cyl(0.0158, 0.0148, 0.022, { r: 0.002, seg: 36, material: steel, pos: [0.192, 0.011, -0.190], name: 'rear_ferrule' });
+    const rearLegs = m.mirror(m.group('rear_leg_set', [rearLeg, rearFerrule]), 'x');
 
-    return m.group('drone', [body, battery, canopy, lens, light, skids, arms]);
+    // Back posts stand on the flat rear strip of the seat frame (clear of its rounded edge),
+    // 4 mm into the frame so there is no gap.
+    const backPost = m.cyl(0.017, 0.019, 0.458, { r: 0.002, seg: 36, material: oak, pos: [0.192, 0.665, -0.190], name: 'back_post' });
+    const backPosts = m.mirror(backPost, 'x');
+
+    // Top rail caps the posts; back panel spans between them.
+    const topRail = m.box(0.430, 0.040, 0.036, { r: 0.012, material: oak, pos: [0, 0.884, -0.190], name: 'top_rail' });
+    const backPanel = m.box(0.344, 0.200, 0.020, { r: 0.008, material: oak, pos: [0, 0.760, -0.190], name: 'back_panel' });
+
+    // Aprons tie the legs under the seat (top sunk 2 mm into the frame).
+    const apronFront = m.box(0.350, 0.034, 0.022, { r: 0.004, material: oak, pos: [0, 0.389, 0.185], name: 'apron_front' });
+    const apronBack = m.box(0.350, 0.034, 0.022, { r: 0.004, material: oak, pos: [0, 0.389, -0.190], name: 'apron_back' });
+    const apronSide = m.box(0.022, 0.034, 0.375, { r: 0.004, material: oak, pos: [0.192, 0.389, -0.0025], name: 'apron_side' });
+    const aprons = m.mirror(apronSide, 'x');
+
+    // Round stretchers: two sides and a front rail.
+    const sideStretcher = m.cyl(0.011, 0.011, 0.352, { r: 0.002, seg: 28, material: oak, rot: [90, 0, 0], pos: [0.194, 0.145, -0.0025], name: 'side_stretcher' });
+    const sideStretchers = m.mirror(sideStretcher, 'x');
+    const frontStretcher = m.cyl(0.011, 0.011, 0.348, { r: 0.002, seg: 28, material: oak, rot: [0, 0, 90], pos: [0, 0.145, 0.185], name: 'front_stretcher' });
+
+    return m.group('chair', [frontLegs, rearLegs, aprons, sideStretchers, frontStretcher, seatFrame, cushion, backPosts, backPanel, topRail]);
   },
 };
 ```
 
-**Gate:** `pass · 11588 tris · 23 parts · 6 materials · bbox 0.3169 × 0.1012 × 0.4117 m · 29 ms`
+Copy: posts start on a flat area of the surface they meet; the ferrule is its own mirrored part; every radius belongs to one family (2 / 4 / 8 / 9 mm).
 
-**To push it further:** the rotor blades are rounded boxes; a `m.loft` along a thin squircle would give them a real aerofoil taper. The bbox is wider in Z than X because the rotor's 30° turn projects the blades further along Z — either declare it (done) or set the rotor turn to 0° for a symmetric footprint.
+---
+
+### 19.3 Arc desk lamp
+
+![Desk lamp rendered with the one-file viewer](shots/lamp.png)
+
+**Brief:** A compact arc lamp: weighted black base with brass trim, brass stem, black spun shade with a warm reflector, dimmer dial, cord and plug.
+
+**Gate:** `PASS · 39,732 tris · 16 parts · 6 materials · bbox 0.3869 × 0.423 × 0.2416 m · 134 ms`
+
+A weighted base with a brass ring inlay and a dimmer knob; one swept brass stem ends in a collar on the shade; the shade is a double-walled lathe with a rolled lip, and a second lathe with a `side: 'double'` material forms the warm inner reflector around an emissive bulb. A cord lies on the floor with an inline switch and a two-pin plug.
+
+```js
+// Arc desk lamp — weighted black base with brass trim, swept brass stem, spun shade with a warm inner cone.
+const MODEL = {
+  id: 'desk_lamp_01',
+  name: 'Arc desk lamp',
+  brief: 'A compact arc lamp: weighted black base with brass trim, brass stem, black spun shade with a warm reflector, dimmer dial, cord and plug.',
+  seed: 1,
+  lights: 'studio',
+  camera: { preset: 'hero', target: [0.03, 0.21, 0.02] },
+  dims: { w: 0.387, h: 0.423, d: 0.242 },
+  budget: 42000,
+  materials: {
+    shade_inner: { color: '#f2e7d5', metalness: 0.0, roughness: 0.55, side: 'double' },
+  },
+
+  build(m) {
+    const black = 'aluminum_anodized_black';
+
+    // Base: weighted disc, edge fillet 4 mm; brass ring inlay; knurled dimmer dial.
+    const base = m.lathe([
+      [0.000, 0.000], [0.074, 0.000], [0.083, 0.003], [0.085, 0.010], [0.082, 0.020],
+      [0.062, 0.025], [0.026, 0.027], [0.000, 0.027],
+    ], { fillet: 0.004, seg: 96, material: black, name: 'base' });
+    const trim = m.torus(0.0795, 0.0022, { seg: 20, seg2: 96, material: 'brass', rot: [90, 0, 0], pos: [0, 0.0155, 0], name: 'base_trim' });
+    const dial = m.parts.knob({ r: 0.013, h: 0.010, material: 'brass', pos: [0.040, 0.026, 0.040], name: 'dimmer_dial' });
+    const hub = m.lathe([
+      [0, 0], [0.022, 0], [0.022, 0.009], [0.016, 0.016], [0.012, 0.020], [0.012, 0.030], [0, 0.030],
+    ], { fillet: 0.0018, seg: 64, material: 'brass', pos: [0, 0.026, 0], name: 'stem_hub' });
+
+    // Stem: one swept brass tube from the hub, over the arc, into the shade collar.
+    const stem = m.tube([
+      [0, 0.046, 0], [0, 0.160, 0], [0.002, 0.260, 0], [0.018, 0.335, 0],
+      [0.055, 0.385, 0], [0.100, 0.410, 0], [0.135, 0.415, 0],
+    ], 0.0080, { seg: 96, radial: 20, material: 'brass', name: 'stem' });
+
+    // Shade: double-walled spun cone with a rolled lip, built at its own origin.
+    const shadeOuter = m.lathe([
+      [0.0215, 0.112], [0.0270, 0.1085], [0.0845, 0.0115], [0.0875, 0.005], [0.0880, 0.001],
+      [0.0860, -0.0005], [0.0840, 0.0015], [0.0835, 0.006], [0.0270, 0.104], [0.0215, 0.107],
+    ], { fillet: 0.0012, seg: 96, material: black, name: 'shade_outer' });
+    const shadeInner = m.lathe([
+      [0.000, 0.1035], [0.0205, 0.1035], [0.0825, 0.0045], [0.0825, 0.0008],
+    ], { fillet: 0.0008, seg: 96, material: 'shade_inner', name: 'shade_inner' });
+    const socket = m.cyl(0.012, 0.012, 0.020, { r: 0.001, seg: 32, material: 'brass', pos: [0, 0.094, 0], name: 'bulb_socket' });
+    const bulb = m.sphere(0.021, { seg: 32, seg2: 20, material: 'emissive_warm', pos: [0, 0.058, 0], name: 'bulb' });
+    const shade = m.group('shade', [shadeInner, shadeOuter, socket, bulb], { pos: [0.135, 0.300, 0] });
+    const collar = m.cyl(0.024, 0.028, 0.014, { r: 0.002, seg: 64, material: 'brass', pos: [0.135, 0.416, 0], name: 'shade_collar' });
+
+    // Cord on the floor, inline switch, plug with two pins.
+    const cord = m.tube([
+      [-0.080, 0.008, 0.000], [-0.105, 0.004, 0.012], [-0.128, 0.003, 0.040],
+      [-0.140, 0.003, 0.080], [-0.146, 0.003, 0.105],
+    ], 0.0028, { seg: 48, radial: 10, material: 'rubber_black', name: 'cord' });
+    const swBody = m.box(0.013, 0.010, 0.028, { r: 0.003, material: 'rubber_black', pos: [-0.129, 0.007, 0.044], rot: [0, 32, 0], name: 'switch_body' });
+    const swLever = m.box(0.005, 0.004, 0.012, { r: 0.0015, material: 'brass', pos: [-0.129, 0.013, 0.044], rot: [0, 32, 0], name: 'switch_lever' });
+    const plugBody = m.box(0.022, 0.017, 0.034, { r: 0.005, material: 'rubber_black', pos: [-0.150, 0.0095, 0.124], rot: [0, 11, 0], name: 'plug_body' });
+    const pinA = m.cyl(0.0018, 0.0018, 0.014, { r: 0, seg: 14, material: 'steel_polished', rot: [90, 0, 0], pos: [-0.1399, 0.007, 0.1445], name: 'plug_pin_a' });
+    const pinB = m.cyl(0.0018, 0.0018, 0.014, { r: 0, seg: 14, material: 'steel_polished', rot: [90, 0, 0], pos: [-0.1517, 0.007, 0.1467], name: 'plug_pin_b' });
+
+    return m.group('lamp', [base, trim, dial, hub, stem, cord, swBody, swLever, plugBody, pinA, pinB, shade, collar]);
+  },
+};
+```
+
+Copy: the shade interior is a separate double-sided surface; the stem ends exactly at the collar; the cord, switch and plug are small parts that make the object feel real.
+
+---
+
+### 19.4 Mini camera quadcopter
+
+![Mini quadcopter rendered with the one-file viewer](shots/drone.png)
+
+**Brief:** A folding-style camera quadcopter: carbon body, battery bay, gimbal camera, four brushless motors, two-blade props and landing rails.
+
+**Gate:** `PASS · 31,280 tris · 47 parts · 8 materials · bbox 0.3465 × 0.1095 × 0.3465 m · 146 ms`
+
+Forty-seven parts in two mirrored arm assemblies. The carbon shell has a battery bay cut with a boolean; the nose carries a gimbal camera with barrel and glass. Each arm has a bar, clamp, stator, turned aluminium bell, hub nut, a propeller laid flat with 11° pitch, and an LED strip: cyan in front, red at the rear, which is why front and rear arms are built separately.
+
+```js
+// Mini camera quadcopter — carbon body with a boolean battery bay, four mirrored arms with bell motors
+// and pitch-tilted propellers, 3-axis camera gimbal, landing rails, navigation LEDs.
+const MODEL = {
+  id: 'drone_quad_01',
+  name: 'Mini camera quadcopter',
+  brief: 'A folding-style camera quadcopter: carbon body, battery bay, gimbal camera, four brushless motors, two-blade props and landing rails.',
+  seed: 1,
+  lights: 'studio',
+  camera: { preset: 'hero', target: [0, 0.06, 0] },
+  dims: { w: 0.347, h: 0.110, d: 0.347 },
+  budget: 38000,
+
+  build(m) {
+    const carbon = 'carbon_fiber', dark = 'plastic_dark', metal = 'aluminum', rubber = 'rubber_black';
+
+    // Body with a battery bay cut from the rear (boolean subtract; cutter runs 5 mm past the shell).
+    const shell = m.box(0.116, 0.030, 0.170, { r: 0.010, material: carbon, pos: [0, 0.072, 0], name: 'body_shell' });
+    const bayCut = m.box(0.064, 0.050, 0.070, { r: 0, material: dark, pos: [0, 0.072, -0.060], name: 'bay_cutter' });
+    const body = m.csg('subtract', shell, bayCut, { name: 'body_bay' });
+    const battery = m.box(0.058, 0.026, 0.062, { r: 0.004, material: dark, pos: [0, 0.066, -0.058], name: 'battery_pack' });
+    const batteryTab = m.box(0.020, 0.002, 0.010, { r: 0.0008, material: 'plastic_orange', pos: [0, 0.066, -0.092], name: 'battery_tab' });
+
+    // Canopy with a power button, side vents darkened by geometry, gimbal camera at the nose.
+    const canopy = m.box(0.082, 0.020, 0.100, { r: 0.009, seg: 4, material: dark, pos: [0, 0.094, 0.016], name: 'canopy' });
+    const button = m.cyl(0.007, 0.007, 0.002, { r: 0.0008, seg: 24, material: 'emissive_cyan', pos: [0, 0.1045, 0.042], name: 'power_button' });
+    const gimbal = m.box(0.030, 0.028, 0.020, { r: 0.006, material: dark, pos: [0, 0.052, 0.088], name: 'gimbal' });
+    const cameraBall = m.sphere(0.016, { seg: 32, seg2: 20, material: dark, pos: [0, 0.050, 0.100], name: 'camera_ball' });
+    const lensBarrel = m.cyl(0.0105, 0.0105, 0.012, { r: 0.0012, seg: 32, material: 'aluminum', rot: [90, 0, 0], pos: [0, 0.050, 0.114], name: 'lens_barrel' });
+    const lens = m.disc(0.0075, { thickness: 0.0015, material: 'glass_frosted', rot: [90, 0, 0], pos: [0, 0.050, 0.1205], name: 'lens' });
+
+    // Landing gear: rubber rails on four carbon struts, mirrored in x.
+    const rail = m.box(0.010, 0.010, 0.120, { r: 0.004, material: rubber, pos: [0.052, 0.011, 0.006], name: 'skid_rail' });
+    const strutFront = m.cyl(0.0040, 0.0045, 0.056, { r: 0.001, seg: 16, material: carbon, pos: [0.045, 0.041, 0.050], rot: [-13, 0, 8], name: 'strut_front' });
+    const strutRear = m.cyl(0.0040, 0.0045, 0.056, { r: 0.001, seg: 16, material: carbon, pos: [0.045, 0.041, -0.038], rot: [13, 0, 8], name: 'strut_rear' });
+    const gear = m.mirror(m.group('gear_side', [rail, strutFront, strutRear]), 'x');
+
+    // One arm assembly (bar, clamp, motor, propeller, LED), rebuilt for front and rear with its own LED colour.
+    const makeArm = (led, tag) => {
+      const bar = m.box(0.018, 0.009, 0.112, { r: 0.004, material: carbon, pos: [0, 0, 0.050], name: tag + '_bar' });
+      const clamp = m.box(0.024, 0.012, 0.026, { r: 0.004, material: dark, pos: [0, 0.001, 0.004], name: tag + '_clamp' });
+      const stator = m.cyl(0.0165, 0.0170, 0.008, { r: 0.0015, seg: 32, material: dark, pos: [0, 0.004, 0.104], name: tag + '_stator' });
+      const bell = m.lathe([
+        [0, 0], [0.0170, 0], [0.0170, 0.012], [0.0155, 0.020], [0.0110, 0.023], [0.0060, 0.024], [0, 0.024],
+      ], { fillet: 0.0015, seg: 40, material: metal, pos: [0, 0.008, 0.104], name: tag + '_bell' });
+      const hubNut = m.cyl(0.007, 0.008, 0.008, { r: 0.001, seg: 24, material: dark, pos: [0, 0.036, 0.104], name: tag + '_hub' });
+      // Blade planform with fine taper, bevelled edge, 14° pitch and 4° tip rise.
+      const blade = m.extrude(m.shape.poly([
+        [0.006, 0.0032], [0.024, 0.0066], [0.050, 0.0054], [0.071, 0.0016], [0.073, -0.0016],
+        [0.052, -0.0050], [0.026, -0.0062], [0.006, -0.0032],
+      ]), 0.0016, { bevel: 0.0006, bevelSegments: 2, material: dark, name: tag + '_blade' });
+      // Lay the blade flat (chord along z, thickness along y), then pitch it 11° and lift the tip 3°.
+      m.place(blade, [0, 0.042, 0.104], [79, 0, 3]);
+      const ledStrip = m.box(0.016, 0.004, 0.004, { r: 0.0015, material: led, pos: [0, 0.014, 0.092], name: tag + '_led' });
+      return m.group(tag, [bar, clamp, stator, bell, hubNut, m.mirror(blade, 'x'), ledStrip]);
+    };
+    const frontArms = m.mirror(m.place(makeArm('emissive_cyan', 'front_arm'), [0.040, 0.070, 0.040], [0, 45, 0]), 'x');
+    const rearArms = m.mirror(m.place(makeArm('emissive_red', 'rear_arm'), [0.040, 0.070, -0.040], [0, 135, 0]), 'x');
+
+    return m.group('drone', [body, battery, batteryTab, canopy, button, gimbal, cameraBall, lensBarrel, lens, gear, frontArms, rearArms]);
+  },
+};
+```
+
+Copy: the cutter runs 5 mm past the shell; the propeller blade is laid flat before pitching (`rot: [79, 0, 3]`); repeated assemblies are functions with unique part names.
+
+---
 
 ### 19.5 Young oak tree
 
-![Young oak tree rendered with the outdoor_day preset](shots/tree.png)
+![Young oak tree rendered with the one-file viewer](shots/tree.png)
 
-**Brief:** a young oak tree, about 6.5 m tall, with a full crown.
+**Brief:** A young oak tree with a full, uneven crown, about 6.5 m tall.
 
-**Design decisions.** A single generator call with a seed. The trunk is 0.34 × height = 2.2 m before the first fork, so the crown starts at a believable height for an oak. `fork: 3` at the root, `2` deeper (the engine uses `fork − 1` below level 0) gives three main limbs and a natural asymmetry. Branch lengths fall by 0.72 per level, radii by 0.62. Leaf clusters are flattened spheres merged with the branches into **two meshes only** (wood and crown), so the whole tree costs two draw calls. The bounding box is lopsided (5.08 × 6.68 × 7.32 m) because a tree is asymmetric by nature; `dims` records the real one.
+**Gate:** `PASS · 39,400 tris · 3 parts · 3 materials · bbox 4.9795 × 7.1483 × 5.0265 m · 187 ms`
 
-**Code** (`demo/models/tree.js`):
+One call, three merged meshes: wood, crown, crown_b. The trunk leans and flares into five roots; four levels of branches carry lumpy, smooth-shaded leaf clumps in two greens on the outer two levels. `height` is the trunk scale, not the total height: the built bbox is 7.15 m tall.
 
 ```js
-// Oak tree — seeded procedural generator: tapered branches, merged geometry, leaf clusters.
-export default {
+// Young oak — seeded generator: leaning trunk with root flare, four levels of branches, lumpy leaf clumps in two greens.
+const MODEL = {
   id: 'oak_tree_01',
   name: 'Young oak tree',
-  brief: 'A young oak tree, about 6.5 m tall, with a full crown.',
+  brief: 'A young oak tree with a full, uneven crown, about 6.5 m tall.',
   seed: 42,
   lights: 'outdoor_day',
-  camera: { preset: 'hero', target: [0, 3.1, 0] },
-  dims: { w: 5.075, h: 6.683, d: 7.318 },
-  budget: 40000,
+  camera: { preset: 'hero', target: [0, 3.2, 0] },
+  dims: { w: 4.980, h: 7.148, d: 5.027 },
+  budget: 56000,
 
   build(m) {
     return m.tree({
-      height: 6.5, trunkR: 0.15, levels: 4, fork: 3, angle: 32,
-      lengthFalloff: 0.72, radiusFalloff: 0.62, leafScale: 1.0,
-      material: 'bark', leafMaterial: 'foliage_green', name: 'oak',
+      height: 5.4, trunkR: 0.17, levels: 4, fork: 3, angle: 36, spread: 0.80, taper: 0.62,
+      leafScale: 1.0, leafDensity: 1.15, material: 'bark',
+      leafMaterial: 'foliage_green', leafMaterial2: 'foliage_light', name: 'oak',
     });
   },
 };
 ```
 
-**Gate:** `pass · 24008 tris · 2 parts · 2 materials · bbox 5.0751 × 6.6826 × 7.3183 m · 34 ms`
+Copy: generator parameters tuned against the measured bbox (section 20). The two foliage materials and `leafDensity` 1.15 fill the crown without blowing the budget.
 
-**To push it further:** change `seed` to get a different tree for free; `levels: 3` cuts the model to roughly 8k triangles for background use. For an autumn variant, define `foliage_green` in `def.materials` with a warm colour.
+---
 
 ### 19.6 Field boulder
 
-![Field boulder rendered with the outdoor_day preset](shots/rock.png)
+![Field boulder rendered with the one-file viewer](shots/rock.png)
 
-**Brief:** a weathered field boulder, 70 cm wide, with a flat base and organic facets.
+**Brief:** A weathered field boulder with two pebbles beside it, flat base, mottled stone.
 
-**Design decisions.** One line of code, one SDF: a rounded box plus four octaves of fractal noise, flattened at the bottom. The engine's `m.rock` samples it on a 44³ grid with surface nets, takes normals from the exact gradient, and **fits the result to the requested size**, so the declared `dims` are exact. 6,424 triangles, one draw call.
+**Gate:** `PASS · 14,812 tris · 3 parts · 1 material · bbox 0.8279 × 0.44 × 0.6038 m · 170 ms`
 
-**Code** (`demo/models/rock.js`):
+Three `m.rock` calls: a boulder at `res` 52 and two pebbles at `res` 32 and 28, placed by hand. The SDF is a rounded box plus fractal-and-ridged noise, cut flat at the base, scaled to the requested size, and shaded with mottled vertex colours so the crevices read dark.
 
 ```js
-// Boulder — signed distance field (rounded box + fractal noise) meshed with surface nets.
-export default {
+// Field boulder with two pebbles — signed distance field (rounded box + layered noise) meshed with surface nets.
+const MODEL = {
   id: 'boulder_stone_01',
   name: 'Field boulder',
-  brief: 'A weathered field boulder, 70 cm wide, with a flat base and organic facets.',
+  brief: 'A weathered field boulder with two pebbles beside it, flat base, mottled stone.',
   seed: 7,
   lights: 'outdoor_day',
-  camera: { preset: 'product', target: [0, 0.2, 0] },
-  dims: { w: 0.70, h: 0.45, d: 0.55 },
-  budget: 12000,
+  camera: { preset: 'product', target: [0, 0.21, 0] },
+  dims: { w: 0.828, h: 0.440, d: 0.604 },
+  budget: 16000,
 
   build(m) {
-    return m.rock({ size: [0.70, 0.45, 0.55], rough: 0.38, res: 44, material: 'stone_gray', name: 'boulder' });
+    const boulder = m.rock({ size: [0.66, 0.44, 0.52], rough: 0.38, res: 52, material: 'stone_gray', name: 'boulder' });
+    const pebbleA = m.rock({ size: [0.20, 0.11, 0.16], rough: 0.42, res: 32, material: 'stone_gray', name: 'pebble_a' });
+    m.place(pebbleA, [0.33, 0, 0.22], [0, 35, 0]);
+    const pebbleB = m.rock({ size: [0.13, 0.08, 0.11], rough: 0.40, res: 28, material: 'stone_gray', name: 'pebble_b' });
+    m.place(pebbleB, [-0.29, 0, 0.26], [0, -60, 0]);
+    return m.group('rocks', [boulder, pebbleA, pebbleB]);
   },
 };
 ```
 
-**Gate:** `pass · 6424 tris · 1 part · 1 material · bbox 0.7 × 0.45 × 0.55 m · 43 ms`
-
-**To push it further:** raise `res` to 56 for a smoother surface, or wrap two rocks in `m.scatter` for a cluster (recipe 16.6).
+Copy: darken the stone material (palette `stone_gray`), keep `rough` near 0.4, and add one or two smaller bodies so the scene has scale.
 
 ---
 
@@ -1523,31 +1655,38 @@ export default {
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| Gate fails `dims`: built size differs | A part extends further than planned (handle, cord, rotor), or declared size was guessed | Read `report.stats.bbox`, decide if the extension is intended; fix the part or update `dims` from the real measurement |
-| Dark square or sliver on a surface where a part meets it | A part passes through or sits flush against a rounded edge of another part | Stop the part **on** the surface (sunk 2–4 mm), behind it, or beside it. Look at the clay sheet |
-| Flicker / striped lines where two parts meet | Coplanar faces | Offset or recess by 1–5 mm (chair back panel: 3 mm recess) |
-| Gate fails `budget` | High `seg` on lathes/tubes; `levels: 5` tree | Lathe `seg` 96 → 64; tube `seg` 96 → 56, `radial` 20 → 16; rock `res` 44 → 36 |
+| Gate fails `dims`: built size differs | A part extends further than planned (handle, cord, rotor, pebbles), or declared size was guessed | Read `report.stats.bbox`, decide if the extension is intended; fix the part or update `dims` from the real measurement |
+| Dark square or sliver on a surface where a part meets it | A part passes through, or sits flush against, a rounded edge of another part | Stop the part on a flat area of the surface (sunk 2–4 mm), behind it, or beside it. Example: chair back posts stand on the flat rear strip of the seat frame, clear of the 9 mm round-over |
+| Flicker / striped lines where two parts meet | Coplanar faces | Offset or recess by 1–5 mm; or make the joint a designed step (collar, ferrule, liner) |
+| Gate fails `budget` | High `seg` on lathes/tubes/blades; `res` 52 rock; `levels` 5 tree | Lathe `seg` 96 → 64; tube `seg` 96 → 56, `radial` 20 → 16; rock `res` 52 → 40; tree `levels` 4, `leafDensity` 1 |
 | Warning: auto-generated names | `name` omitted | Name every part a reader would look for |
-| Model built but blank page / nothing renders | Module loaded over `file://`, or an importmap entry missing | Serve over HTTP; check all four importmap entries |
-| Build throws `unknown material` | Typo or a material not in the palette | Use one of the 34 palette names or add it in `def.materials` |
+| Warning: more than 8 materials | Each tiny detail got its own material | Merge roles: lens barrel in `aluminum` instead of a second steel; LEDs in one emissive |
+| Blank page with red error text | `export` left in the inline script, or a typo in the model | Remove every leading `export ` from the engine; read the error stack |
+| Blank page, no error text | Import map missing or CDN unreachable; or the page was opened somewhere that blocks module scripts | Check the four import-map entries and the network; serve over HTTP (`python3 -m http.server`) |
+| Built but nothing renders / black canvas | Model built at a huge scale (cm written as m), or all geometry below the floor before grounding | Check units: 45 cm is `0.45`. Read `report.stats.bbox` |
+| Build throws `unknown material` | Typo or a material not in the palette | Use one of the 39 palette names or add it in `def.materials` |
 | Build throws `csg needs two meshes` | Passed a group to `m.csg` | Pass the single mesh, or rebuild the group as one mesh |
 | Boolean result has holes or missing faces | Input was an open shell, or the cutter face was coplanar | Close the inputs; extend the cutter 2–5 mm past the surface |
 | Loft looks inside-out (dark, see-through) | Ring winding reversed or sections ordered top-down | Pass `flip: true`, or order sections along +Y with `m.ring` |
-| Lathe looks inside-out | Profile drawn top-down | Redraw the profile bottom → outside → top |
-| Render is washed out / white object glows | White material under `product` with clearcoat | Use a tinted material (`ceramic_sage`, `oak_light`), `studio` preset, or a custom material with roughness ≥ 0.4 |
-| Metal looks grey and flat | `metalness` below 1 on a palette material (custom material) | Set `metalness: 1`, roughness 0.25–0.45; keep a light-coloured or gradient background |
+| Lathe looks inside-out, or the shade interior is invisible | Profile drawn top-down; or a single-wall shell seen from inside | Redraw the profile bottom → outside → top. For an interior surface, add a second lathe with a `side: 'double'` material (lamp `shade_inner`) |
+| Render is washed out / white object glows | White material under a bright key with clearcoat | Use a tinted material (`ceramic_sage`, `oak_light`), `studio` preset, or roughness ≥ 0.4 |
+| Model looks like flat plastic | Untextured glossy material on the biggest surfaces; texture maps not attached | Use textured palette materials (`oak_light`, `brass`, `fabric_charcoal`, `stone_gray`, `bark`); pass `tex` in a custom material |
+| Metal looks grey and flat | `metalness` below 1 on a custom material, or no environment | Set `metalness: 1`, roughness 0.25–0.45; keep a light backdrop so the metal has something to reflect |
 | Glass is invisible or black | `glass_clear` with no environment, or a back face | Engine supplies the environment; give real thickness (≥ 3 mm) or use `glass_frosted` |
-| Emissive part does not glow | `emissive` set without `emissive_intensity`, or the palette emissive is hidden inside a shade | Use `emissive_warm/cyan/red`, or set both `emissive` and `emissive_intensity` |
+| Emissive part does not glow | `emissive` set without `emissive_intensity`, or the part is hidden inside a shade | Use `emissive_warm/cyan/red`, or set both `emissive` and `emissive_intensity`. A bulb inside an opaque shade cannot be seen from above; light the inner shade or expose the LED on the outside (drone) |
+| A prop blade looks like a petal or stands on edge | Extruded blade left upright: the planform is in XY, thickness in Z | Lay it flat first: rotate X by about 79° (90° minus pitch), then pitch 10–14° |
+| Tree is a lollipop: green cap on a bare pole | Too few levels or clumps; all foliage at the very tips; steep upward bias | `levels: 4`, `leafDensity` 1.1–1.3, `leafScale` 1.0, `spread` 0.78–0.82, `angle` 34–38. The generator already puts clumps on the outer two levels |
+| Tree is too tall or too wide for its dims | `height` sets the whole tree, not just the trunk | Measure `report.stats.bbox`; change `height` and copy the new bbox into `dims` |
+| Rock is a smooth potato | Low `res`, weak `rough`, or a large rounding radius on the base box | `res` 48–56, `rough` 0.38–0.42. The generator adds ridged noise, a flat base and mottled vertex colours |
+| Rock is white / chalky under `outdoor_day` | Stone reads bright under the sky key | Use `stone_gray` (darkened in FORGE-2), or a custom stone material with colour `#5f5f59` |
+| SDF shape has flat cut faces | Sampling box clips the shape | Make `size` 10–20% larger on every side, move `center` to the shape centre |
+| SDF shape is lumpy | `res` too low | `res` 48–64 |
 | Symmetric parts do not match | Position copied by hand, or mirror applied to a part inside a transformed parent | Build one side and call `m.mirror` on the top-level part |
 | Mirror copy lands in the wrong place | `m.mirror` called on a child that already has a transformed parent | Mirror top-level parts before adding them to groups |
 | `m.array` missing one copy or has one extra | Expecting the original inside | `array` returns copies only; `count` is the total number of copies |
-| Tree drops triangles to budget but crown looks thin | `levels: 3`, `leafScale` too low | `levels: 4`, `leafScale: 1.0`, or lower `fork` and raise `leafScale` |
-| SDF shape has flat cut faces | Sampling box clips the shape | Make `size` 10–20% larger on every side, move `center` to the shape centre |
-| SDF shape is lumpy | `res` too low | `res` 48–64 |
-| Rock is noise soup | `rough` above ~0.55 | `rough` 0.3–0.4, `freq` 2.4–3.0 |
-| Model looks like grey boxes | No palette, no bevels, no mirrors | Palette pairings (11.3), edge family (10.1), style codex (15) |
-| Model reads only from the hero angle | Big forms chosen for one view | Check the clay sheet; change the primary forms until front, side and top differ |
-| Cutter sits visibly inside a recess | Cutter matches the cavity exactly | Make the cutter 1–2 mm larger than the part that will fill the recess (battery 2 mm inside the bay) |
+| Cutter sits visibly inside a recess | Cutter matches the cavity exactly | Make the cutter 1–2 mm larger than the part that will fill the recess (battery sits 2 mm inside the bay) |
+| Model looks good from the hero angle only | Big forms chosen for one view | Check the clay sheet; change the primary forms until front, side and top differ |
+| Model is boring although the gate passes | No tertiary details, no joints, one material | Add the three to six real details the examples have: liner, foot, collar, ferrule, dial, plug, lens, LED, clamp. Use a palette with contrast |
 
 ---
 
@@ -1557,47 +1696,48 @@ export default {
 
 | Class | Full LOD triangles | Example in this file |
 |---|---|---|
-| Hero product | 20,000 – 60,000 | Drone (11.6k, light), desk lamp (16.5k) |
-| Furniture | 8,000 – 25,000 | Chair (7.1k) |
-| Small prop | 3,000 – 10,000 | Mug (8.4k), boulder (6.4k) |
+| Hero product | 20,000 – 60,000 | Drone (31.3k), desk lamp (39.7k) |
+| Furniture | 8,000 – 25,000 | Chair (15.5k) |
+| Small prop | 3,000 – 20,000 | Mug (18.3k), boulder with pebbles (14.8k) |
 | Architecture element | 15,000 – 80,000 | Window frame component: under 3k |
-| Tree | 10,000 – 40,000 | Oak (24k) |
-| Group of rocks | 1,500 – 8,000 each | Pebbles: 200–1,500 each at `res` 20–24 |
+| Tree | 20,000 – 56,000 | Oak (39.4k at `levels` 4, `leafDensity` 1.15) |
+| Group of rocks | 1,500 – 8,000 each | Pebbles in the boulder example: 28–32 `res` |
 
-Where the triangles go in this engine: a rounded box is ~300–600 triangles; a 64-segment filleted lathe is 3,000–6,000; an `sdf` at `res` 44 is ~6,000–8,000; a `levels: 4` tree is ~16,000–25,000. A model of 10–25 parts with rounded defaults lands at 5,000–12,000 triangles.
+Where the triangles go in this engine: a rounded box is ~300–600 triangles; a filleted lathe at `seg` 72 is 3,000–6,000; a `seg` 96 lathe with a double wall (lamp shade) is ~10,000; a `levels` 4 tree is 30,000–40,000; a rock at `res` 52 is ~11,000; a bevelled extruded propeller blade is ~200. A model of 10–25 parts with rounded defaults lands at 8,000–16,000 triangles.
 
 ### 21.2 Draw calls
 
-Each mesh is one draw call; `m.mirror`, `m.array` and `m.radial` clone meshes (copies share geometry and material but still draw). Generators merge their output on purpose: a tree is 2 draw calls, stairs 1, a frame 1. Scenes with more than 150 draw calls trigger a warning. If a model needs hundreds of identical parts, use `m.scatter` or clone the same geometry: sharing geometry keeps GPU memory flat.
+Each mesh is one draw call; `m.mirror`, `m.array` and `m.radial` clone meshes (copies share geometry and material but still draw). Generators merge their output on purpose: a tree is 2–3 draw calls, stairs 1, a frame 1. Scenes with more than 150 draw calls trigger a warning. If a model needs hundreds of identical parts, use `m.scatter` or clone the same geometry: sharing geometry keeps GPU memory flat.
 
 ### 21.3 Build time and browser cost
 
-In the tested set, builds took 7–43 ms in Chromium, gate included. The SDF mesher dominates when used (`res` 44 ≈ 40 ms). The viewer renders with a capped pixel ratio of 2 and a single 2048² shadow map. `contactSheet()` renders six 560×420 frames; with `setPixelRatio(1)` it takes well under a second.
+In the final recorded run, builds (gate included) took **63–187 ms** per model in Chromium. Two costs dominate. The texture pass draws 512 × 512 procedural maps on a canvas for each texture kind a model uses (about 30–60 ms each, cached per page). The SDF mesher costs about 100–170 ms for the rock at `res` 52. Simple models without SDF or heavy meshes (chair 182 ms, mug 63 ms, drone 146 ms) are dominated by texture generation. The viewer renders with a capped pixel ratio of 2 and one 2048² shadow map. `contactSheet()` renders six 560×420 frames; with `setPixelRatio(1)` it takes well under a second.
 
 ### 21.4 Export
 
-- **GLB** (`view.exportGLB()`): binary glTF 2.0, materials, names and hierarchy preserved. Best for sharing and for other Three.js/Babylon/Blender users.
-- **STL** (`view.exportSTL()`): binary STL, geometry only, metres. Scale to millimetres in the slicer (×1000). No colour, no parts. Check the clay sheet for holes before printing; the gate does not prove watertightness.
+- **GLB** (`view.exportGLB()`): binary glTF 2.0. Geometry, names, hierarchy and materials are preserved. The procedural texture maps are embedded as PNG, so files are larger than the geometry alone suggests: 0.4–2.4 MB for the six examples.
+- **STL** (`view.exportSTL()`): binary STL, geometry only, metres. Scale to millimetres in the slicer (×1000). No colour, no parts, no textures. Check the clay sheet for holes before printing; the gate does not prove watertightness.
 
 ---
 
 ## 22. Limits and what comes next
 
-**What FORGE-1 does not do.**
+**What FORGE-2 does not do.**
 
-- Characters, faces, animals, hands, cloth. Not a criticism of the engine; it is aimed at products, furniture, props, architecture, plants and machines — and it is very good there.
-- Hand-painted texture art, UV-packed maps, decals with images, fonts, SVG logos.
-- Verification of hidden intersections, manifoldness of arbitrary CSG output, wall-thickness for printing, physics, cost, tolerances.
+- Characters, faces, animals, hands, cloth. It is aimed at products, furniture, props, architecture, plants and machines — and it is very good there.
+- Hand-painted texture art, UV-packed maps, decals with images, fonts, SVG logos. Textures are seeded procedural maps plus palette colours.
+- Verification of hidden intersections, manifoldness of arbitrary CSG output, wall thickness for printing, physics, cost, tolerances.
 - Taste. See section 1.1.
+- A real decimate or bevel modifier for boolean edges: booleans still give sharp edges, so boolean cutters are for features, not for rounding whole forms.
 
 **How to cover the gaps honestly.**
 
-- Characters and organic sculpture: use FORGE-1 for the hard-surface base (a pedestal, a device, a chair), and say plainly that organic characters are outside its scope.
-- Textures: palette materials and procedurals are enough for clean product-style renders. For hero texture art, the GLB can go to a DCC tool or a texture generator.
+- Characters and organic sculpture: use FORGE-2 for the hard-surface base (a pedestal, a device, a chair), and say plainly that organic characters are outside its scope.
+- Textures: palette materials with albedo plus bump maps are enough for clean product renders. For painted hero art, export the GLB to a DCC tool or a texture generator.
 - Printing: export STL, then verify in the slicer.
 - Visual self-critique by a VLM: useful hints, not proof (section 17.3).
 
-**Where the engine can grow next** (in rough order of value): a real bevel modifier for boolean edges; a decimator for automatic LOD chains; per-part triangle report to hunt budget offenders; scene composition (several models on one floor with spacing rules); animation hooks (pivots on `group` nodes); USDZ export; a `m.text` part using a bundled open-licence font. None of these are needed to ship a good model today.
+**Where the engine can grow next** (in rough order of value): per-part triangle report to hunt budget offenders; a decimator for automatic LOD chains; curved-surface restyling for trees (leaf cards instead of clumps); scene composition (several models on one floor with spacing rules); animation hooks (pivots on `group` nodes); USDZ export. None of these are needed to ship a good model today.
 
 ---
 
@@ -1605,11 +1745,16 @@ In the tested set, builds took 7–43 ms in Chromium, gate included. The SDF mes
 
 ## Appendix A — Engine source
 
-This is the complete engine, the exact file that was run to build and check the six models in this document (it is also `demo/engine.js` in this repository). Copy everything between the code fences into `engine.js` next to your page. It needs the four import-map entries from section 5.2. Total: 1211 lines, one file.
+This is the complete engine: the exact file that was run to build and check the six models in this document (it is also `demo/engine.js` in this repository). 1344 lines, one file.
+
+- **In the one-file HTML:** copy everything between the code fences into the module script, and delete the leading `export ` from every line (an inline module cannot export). The `import` lines stay at the top.
+- **In a multi-file project:** save it as `engine.js` unchanged and `import { forgeModel, show } from './engine.js'`.
+
+It needs the four import-map entries from section 5.2 (three@0.188.0, three-mesh-bvh@0.10.1, three-bvh-csg@0.0.19). `tools/splice.py` in the repository performs the `export ` removal and builds `demo/html/*.html` from `demo/template.html`.
 
 ```js
 /* =====================================================================
-   FORGE-1 · The AI-only 3D modeling engine for Three.js
+   FORGE-2 · The AI-only 3D modeling engine for Three.js
    One file. Tested with three@0.188.0, three-mesh-bvh@0.10.1,
    three-bvh-csg@0.0.19.
    ===================================================================== */
@@ -1618,7 +1763,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { LoftGeometry } from 'three/addons/geometries/LoftGeometry.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import { Brush, Evaluator, ADDITION, SUBTRACTION, INTERSECTION } from 'three-bvh-csg';
@@ -1670,7 +1815,8 @@ function makePerlin(seed) {
 }
 
 /* ---------------------------------------------------------------------
-   2. Materials — physically based palette. No external assets.
+   2. Materials — physically based palette with procedural textures.
+      No external assets. Every texture is drawn on a canvas at run time.
    --------------------------------------------------------------------- */
 export const PALETTE = {
   aluminum:                 { color: '#b9bcc2', metalness: 1.0, roughness: 0.32, tex: 'brushed' },
@@ -1684,15 +1830,17 @@ export const PALETTE = {
   plastic_matte:            { color: '#d9d6cf', metalness: 0.0, roughness: 0.62 },
   plastic_gloss:            { color: '#e8e6e1', metalness: 0.0, roughness: 0.18, clearcoat: 0.4 },
   plastic_dark:             { color: '#2b2d31', metalness: 0.0, roughness: 0.55 },
+  plastic_orange:           { color: '#e8622c', metalness: 0.0, roughness: 0.45 },
   rubber_black:             { color: '#18191b', metalness: 0.0, roughness: 0.90, tex: 'grain' },
   carbon_fiber:             { color: '#1c1d20', metalness: 0.15, roughness: 0.50 },
   glass_clear:              { color: '#ffffff', metalness: 0.0, roughness: 0.04, transmission: 0.95, ior: 1.5, thickness: 0.006 },
   glass_frosted:            { color: '#e9f1f2', metalness: 0.0, roughness: 0.35, transmission: 0.85, ior: 1.5, thickness: 0.006 },
   ceramic_glaze:            { color: '#f2efe9', metalness: 0.0, roughness: 0.16, clearcoat: 0.7 },
-  ceramic_sage:             { color: '#9fb3a2', metalness: 0.0, roughness: 0.22, clearcoat: 0.6 },
+  ceramic_sage:             { color: '#86a58f', metalness: 0.0, roughness: 0.22, clearcoat: 0.6 },
+  ceramic_cream:            { color: '#f3efe6', metalness: 0.0, roughness: 0.18, clearcoat: 0.6 },
   ceramic_terracotta:       { color: '#b5623c', metalness: 0.0, roughness: 0.78, tex: 'grain' },
   concrete:                 { color: '#9c9a95', metalness: 0.0, roughness: 0.90, tex: 'grain' },
-  stone_gray:               { color: '#8a8a86', metalness: 0.0, roughness: 0.92, tex: 'grain' },
+  stone_gray:               { color: '#6a6a64', metalness: 0.0, roughness: 0.94, tex: 'grain' },
   plaster_white:            { color: '#f1efe9', metalness: 0.0, roughness: 0.88, tex: 'grain' },
   brick_red:                { color: '#9a4b3a', metalness: 0.0, roughness: 0.86, tex: 'grain' },
   oak_light:                { color: '#c9a271', metalness: 0.0, roughness: 0.58, tex: 'wood' },
@@ -1704,6 +1852,8 @@ export const PALETTE = {
   paper_white:              { color: '#f4f2ec', metalness: 0.0, roughness: 0.85 },
   bark:                     { color: '#5b4634', metalness: 0.0, roughness: 0.92, tex: 'grain' },
   foliage_green:            { color: '#4c7a3a', metalness: 0.0, roughness: 0.78, tex: 'grain' },
+  foliage_light:            { color: '#6f9a4d', metalness: 0.0, roughness: 0.80, tex: 'grain' },
+  foliage_deep:             { color: '#3d6a36', metalness: 0.0, roughness: 0.84, tex: 'grain' },
   soil:                     { color: '#4a3a2c', metalness: 0.0, roughness: 0.95, tex: 'grain' },
   emissive_warm:            { color: '#ffd9a0', metalness: 0.0, roughness: 0.40, emissive: '#ffd9a0', emissive_intensity: 6 },
   emissive_cyan:            { color: '#00e5ff', metalness: 0.0, roughness: 0.40, emissive: '#00e5ff', emissive_intensity: 5 },
@@ -1711,88 +1861,103 @@ export const PALETTE = {
 };
 
 const TEXTURE_KINDS = ['brushed', 'wood', 'weave', 'grain'];
+const BUMP_SCALE = { brushed: 0.0012, wood: 0.0030, weave: 0.0032, grain: 0.0024 };
 const _textureCache = new Map();
 
+// One canvas pass makes two maps: a grey albedo map (0.80–1.00) and a height
+// map for bump shading. Bump is what lets metal, wood and cloth catch light.
 function proceduralTexture(kind, seed = 7) {
   const key = kind + ':' + seed;
   if (_textureCache.has(key)) return _textureCache.get(key);
-  const size = 256;
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = size;
-  const g = cv.getContext('2d');
-  const img = g.createImageData(size, size);
+  const size = 512;
   const rnd = mulberry32(seed);
   const p = makePerlin(seed);
-  const rowShade = new Float32Array(size);
-  for (let i = 0; i < size; i++) rowShade[i] = 0.93 + rnd() * 0.07;
+  const row = new Float32Array(size);
+  for (let i = 0; i < size; i++) row[i] = rnd();
+  const colCv = document.createElement('canvas'); colCv.width = colCv.height = size;
+  const bumpCv = document.createElement('canvas'); bumpCv.width = bumpCv.height = size;
+  const colG = colCv.getContext('2d'), bumpG = bumpCv.getContext('2d');
+  const colI = colG.createImageData(size, size), bumpI = bumpG.createImageData(size, size);
   let o = 0;
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      let v = 1;
+      let h;
       if (kind === 'brushed') {
-        v = rowShade[y] * (0.97 + 0.05 * p(x * 0.045, y * 0.7, 0.5)) + (rnd() - 0.5) * 0.02;
+        h = 0.5 + 0.5 * (p(x * 0.012, y * 0.85, 0.5) * 0.7 + (row[y] - 0.5) * 0.5 + (rnd() - 0.5) * 0.16);
       } else if (kind === 'wood') {
-        const n = p(x * 0.012, y * 0.04, 0.3) * 1.6 + p(x * 0.05, y * 0.12, 1.7) * 0.45;
-        v = 0.90 + 0.09 * (0.5 + 0.5 * Math.sin((x * 0.035 + n) * TAU));
+        const warp = p(x * 0.012, y * 0.018, 0.3) * 2.4 + p(x * 0.05, y * 0.06, 1.7) * 0.5;
+        const ring = Math.sin((y * 0.055 + warp) * TAU);
+        const fiber = p(x * 0.02, y * 0.55, 2.6) * 0.35;
+        h = 0.5 + 0.32 * ring + 0.18 * fiber + (rnd() - 0.5) * 0.05;
       } else if (kind === 'weave') {
-        const a = Math.sin(x * 0.9) * Math.sin(y * 0.9);
-        const b = Math.sin((x + y) * 0.45) * 0.5;
-        v = 0.92 + 0.055 * (a * 0.6 + b * 0.4) + (rnd() - 0.5) * 0.02;
+        const a = Math.sin(x * 0.50 + Math.sin(y * 0.10) * 0.8) * Math.sin(y * 0.50 + Math.sin(x * 0.10) * 0.8);
+        const fine = Math.sin((x + y) * 1.05) * 0.25;
+        h = 0.5 + 0.34 * a + 0.10 * fine + (rnd() - 0.5) * 0.10;
       } else {
-        v = 0.93 + 0.07 * (p(x * 0.03, y * 0.03, 0.9) * 0.7 + p(x * 0.12, y * 0.12, 2.2) * 0.3) + (rnd() - 0.5) * 0.02;
+        h = 0.5 + 0.34 * p(x * 0.020, y * 0.020, 0.9) + 0.22 * p(x * 0.075, y * 0.075, 2.2)
+          + 0.12 * p(x * 0.24, y * 0.24, 4.1) + (rnd() - 0.5) * 0.12;
       }
-      const c = Math.max(0, Math.min(255, Math.round(v * 255)));
-      img.data[o++] = c; img.data[o++] = c; img.data[o++] = c; img.data[o++] = 255;
+      h = Math.max(0, Math.min(1, h));
+      const c = Math.round((0.80 + 0.20 * h) * 255);
+      const b = Math.round(h * 255);
+      colI.data[o] = c; colI.data[o + 1] = c; colI.data[o + 2] = c; colI.data[o + 3] = 255;
+      bumpI.data[o] = b; bumpI.data[o + 1] = b; bumpI.data[o + 2] = b; bumpI.data[o + 3] = 255;
+      o += 4;
     }
   }
-  g.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(kind === 'wood' ? 1.5 : 3, kind === 'wood' ? 1.5 : 3);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  _textureCache.set(key, tex);
-  return tex;
+  colG.putImageData(colI, 0, 0); bumpG.putImageData(bumpI, 0, 0);
+  const rep = kind === 'wood' ? 1.6 : 2.4;
+  const map = new THREE.CanvasTexture(colCv);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(rep, rep);
+  map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+  const bumpMap = new THREE.CanvasTexture(bumpCv);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping; bumpMap.repeat.set(rep, rep);
+  bumpMap.anisotropy = 8;
+  const set = { map, bumpMap, bumpScale: BUMP_SCALE[kind] ?? 0.002 };
+  _textureCache.set(key, set);
+  return set;
 }
 
 /* ---------------------------------------------------------------------
-   3. Scene presets — lights and cameras
+   3. Scene presets — lights, backdrops and cameras
    --------------------------------------------------------------------- */
+// mode 'sweep'  : seamless studio backdrop. The floor shows shadow only.
+// mode 'ground' : a real ground under a sky gradient, with distance fog.
 export const LIGHT_PRESETS = {
   studio: {
-    bg: '#e6e6ea', env: 0.42,
-    key:  { color: '#fff4e6', intensity: 2.4, dir: [-1.2, 1.6, 1.6] },
-    fill: { color: '#dbe7ff', intensity: 0.65, dir: [1.6, 0.8, 0.6] },
-    rim:  { color: '#ffffff', intensity: 1.5, dir: [0.4, 1.2, -1.8] },
+    mode: 'sweep', top: '#f7f7f8', bottom: '#d6d8dd', exposure: 1.0, env: 0.85, contact: 0.55, shadow: 0.24,
+    key:  { color: '#fff3e2', intensity: 2.6, dir: [-1.1, 1.7, 1.5] },
+    fill: { color: '#dbe6ff', intensity: 0.55, dir: [1.7, 0.7, 0.7] },
+    rim:  { color: '#ffffff', intensity: 2.0, dir: [0.3, 1.1, -1.9] },
   },
   product: {
-    bg: '#e9ebee', env: 0.50,
-    key:  { color: '#ffffff', intensity: 2.0, dir: [-0.8, 1.4, 1.8] },
-    fill: { color: '#e8f0ff', intensity: 0.5, dir: [1.5, 0.6, 0.8] },
-    rim:  { color: '#ffffff', intensity: 1.1, dir: [0.2, 1.0, -1.6] },
+    mode: 'sweep', top: '#f1f2f4', bottom: '#c8ccd3', exposure: 1.02, env: 0.95, contact: 0.6, shadow: 0.28,
+    key:  { color: '#ffffff', intensity: 2.4, dir: [-0.8, 1.5, 1.9] },
+    fill: { color: '#e6efff', intensity: 0.5, dir: [1.6, 0.55, 0.8] },
+    rim:  { color: '#ffffff', intensity: 1.6, dir: [0.2, 1.0, -1.7] },
   },
   outdoor_day: {
-    bg: '#bfd8ee', env: 0.42,
-    key:  { color: '#fff1dc', intensity: 3.0, dir: [1.0, 2.0, 1.0] },
-    fill: { color: '#cfe2ff', intensity: 0.45, dir: [-1.0, 0.5, -0.5] },
-    rim:  { color: '#ffffff', intensity: 0.6, dir: [-0.6, 0.8, -1.2] },
+    mode: 'ground', top: '#7fb4e8', bottom: '#dce9f4', floor: '#7f8e76', fog: '#dce9f4', exposure: 0.95, env: 0.7, contact: 0.38, shadow: 0.30,
+    key:  { color: '#fff0d8', intensity: 3.0, dir: [1.0, 2.0, 0.9] },
+    fill: { color: '#cfe4ff', intensity: 0.5, dir: [-1.0, 0.5, -0.4] },
+    rim:  { color: '#ffffff', intensity: 0.7, dir: [-0.6, 0.7, -1.3] },
   },
   sunset: {
-    bg: '#f2c4a4', env: 0.33,
-    key:  { color: '#ff9a5a', intensity: 2.6, dir: [-1.0, 0.35, 0.8] },
-    fill: { color: '#8fa8ff', intensity: 0.55, dir: [1.0, 0.6, 0.6] },
-    rim:  { color: '#ffd2a1', intensity: 1.0, dir: [0.2, 0.4, -1.0] },
+    mode: 'ground', top: '#4f639c', bottom: '#f6b98e', floor: '#7d7368', fog: '#f6b98e', exposure: 1.0, env: 0.55, contact: 0.4, shadow: 0.3,
+    key:  { color: '#ff9a5a', intensity: 2.8, dir: [-1.0, 0.45, 0.9] },
+    fill: { color: '#8fa8ff', intensity: 0.7, dir: [1.0, 0.6, 0.5] },
+    rim:  { color: '#ffd2a1', intensity: 1.4, dir: [0.2, 0.4, -1.2] },
   },
   night: {
-    bg: '#0d1018', env: 0.12,
-    key:  { color: '#8fb4ff', intensity: 1.5, dir: [-0.6, 1.2, 1.0] },
-    fill: { color: '#5a6ea8', intensity: 0.5, dir: [1.0, 0.5, 0.5] },
-    rim:  { color: '#ffd9a0', intensity: 1.4, dir: [0.4, 0.8, -1.2] },
+    mode: 'ground', top: '#070b14', bottom: '#1a2436', floor: '#111827', fog: '#1a2436', exposure: 1.0, env: 0.25, contact: 0.4, shadow: 0.35,
+    key:  { color: '#8fb4ff', intensity: 1.8, dir: [-0.6, 1.3, 1.0] },
+    fill: { color: '#5a6ea8', intensity: 0.6, dir: [1.0, 0.5, 0.5] },
+    rim:  { color: '#ffd9a0', intensity: 2.0, dir: [0.4, 0.8, -1.2] },
   },
 };
 
 export const CAMERA_PRESETS = {
-  product: { fov: 30, dir: [1, 0.55, 1.4], padding: 1.18 },
+  product: { fov: 30, dir: [1, 0.5, 1.4], padding: 1.18 },
   hero:    { fov: 35, dir: [0.75, 0.35, 1.0], padding: 1.25 },
   front:   { fov: 30, dir: [0, 0.15, 1], padding: 1.15 },
   side:    { fov: 30, dir: [1, 0.15, 0], padding: 1.15 },
@@ -2005,23 +2170,30 @@ function createContext(def) {
     if (desc.opacity !== undefined) { params.opacity = desc.opacity; params.transparent = desc.opacity < 1; }
     if (desc.side === 'double') params.side = THREE.DoubleSide;
     const mat = physical ? new THREE.MeshPhysicalMaterial(params) : new THREE.MeshStandardMaterial(params);
-    if (desc.tex && TEXTURE_KINDS.includes(desc.tex)) { mat.userData.texKind = desc.tex; }
+    if (desc.tex && TEXTURE_KINDS.includes(desc.tex)) { mat.userData.texKind = desc.tex; mat.userData.bumpScale = desc.bump; }
     return mat;
   }
   // Textures need the DOM. They attach lazily at finalize so models also build headless.
   function attachTextures() {
-    for (const [key, mat] of matCache) {
+    for (const [, mat] of matCache) {
       const kind = mat.userData?.texKind;
       if (!kind) continue;
-      const tex = proceduralTexture(kind, (seed % 97) + 3);
-      if (mat.transmission === 0) mat.map = tex;
+      const t = proceduralTexture(kind, (seed % 97) + 3);
+      if (!(mat.transmission > 0)) {
+        mat.map = t.map;
+        mat.bumpMap = t.bumpMap;
+        mat.bumpScale = mat.userData.bumpScale ?? t.bumpScale;
+      }
+      mat.needsUpdate = true;
       mat.userData.texKind = null;
     }
   }
 
   /* -- mesh factory -- */
   function finish(geo, material, o = {}, type = 'part') {
-    const me = new THREE.Mesh(geo, resolveMaterial(material));
+    let mat = resolveMaterial(material);
+    if (o.vertexColors) { mat = mat.clone(); mat.vertexColors = true; }
+    const me = new THREE.Mesh(geo, mat);
     me.castShadow = o.castShadow !== false;
     me.receiveShadow = true;
     applyTransform(me, o);
@@ -2330,8 +2502,13 @@ function createContext(def) {
 
   /* -- generators -- */
   m.tree = (o = {}) => {
-    const P = { height: 6, trunkR: 0.14, levels: 4, fork: 3, angle: 32, lengthFalloff: 0.72, radiusFalloff: 0.62, leafScale: 1, material: 'bark', leafMaterial: 'foliage_green', ...o };
-    const branchGeos = [], leafGeos = [];
+    const P = {
+      height: 6, trunkR: 0.15, levels: 4, fork: 3, angle: 32, spread: 0.72, taper: 0.62,
+      leafScale: 1, leafDensity: 1, material: 'bark',
+      leafMaterial: 'foliage_green', leafMaterial2: 'foliage_light', ...o,
+    };
+    const woodGeos = [];
+    const leafSets = [[], []];
     const up = new THREE.Vector3(0, 1, 0);
     const perp = (dir) => {
       const h = Math.abs(dir.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
@@ -2341,53 +2518,86 @@ function createContext(def) {
       const dir = new THREE.Vector3().subVectors(b, a);
       const len = dir.length();
       if (len < 1e-6) return;
-      const geo = new THREE.CylinderGeometry(rb, ra, len, segs, 1, false);
+      const geo = new THREE.CylinderGeometry(Math.max(0.004, rb), Math.max(0.004, ra), len, segs, 1, false);
       geo.translate(0, len / 2, 0);
       geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir.normalize()));
       geo.translate(a.x, a.y, a.z);
-      branchGeos.push(geo);
+      woodGeos.push(geo);
     };
-    const blob = (p, r) => {
-      const geo = new THREE.SphereGeometry(1, 9, 6);
-      geo.scale(r, r * 0.82, r);
+    // A leaf clump is a lumpy, slightly flattened icosphere. Lumps hide the
+    // sphere shape, so the crown reads as leaves, not as balls.
+    const blob = (p, r, which) => {
+      const geo = mergeVertices(new THREE.IcosahedronGeometry(1, 1));
+      const pa = geo.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i), y = pa.getY(i), z = pa.getZ(i);
+        const d = 1 + 0.30 * m.fbm(x * 1.3 + p.x * 0.7, y * 1.3 + p.y * 0.7, z * 1.3 + p.z * 0.7, 2);
+        pa.setXYZ(i, x * d, y * d * 0.80, z * d);
+      }
+      geo.computeVertexNormals();
+      geo.scale(r, r, r);
       geo.translate(p.x, p.y, p.z);
-      leafGeos.push(geo);
+      leafSets[which].push(geo);
+    };
+    const clump = (tip, dir, length) => {
+      const n = Math.max(2, Math.round(3 * P.leafDensity));
+      for (let i = 0; i < n; i++) {
+        const back = i === 0 ? 0 : (0.35 + rng() * 0.55) * length;
+        const r = Math.max(0.16, length * 1.05) * P.leafScale * (0.72 + 0.5 * rng());
+        const c = tip.clone().addScaledVector(dir, -back);
+        c.x += (rng() - 0.5) * r * 1.2;
+        c.y += (rng() - 0.35) * r * 0.7;
+        c.z += (rng() - 0.5) * r * 1.2;
+        blob(c, r, i % 2);
+      }
     };
     const branch = (origin, dir, length, radius, level) => {
       const tip = origin.clone().addScaledVector(dir, length);
-      seg(origin, tip, radius * (level === 0 ? 1.3 : 1), radius * 0.86, level < 2 ? 10 : 7);
-      if (level >= P.levels) {
-        const r = Math.max(0.16, length * 0.95) * P.leafScale * (0.8 + 0.4 * rng());
-        blob(tip, r);
-        blob(tip.clone().add(new THREE.Vector3((rng() - 0.5) * r, r * 0.3, (rng() - 0.5) * r)), r * 0.78);
-        return;
-      }
+      seg(origin, tip, radius, radius * 0.82, level === 0 ? 12 : level === 1 ? 10 : 7);
+      if (level >= P.levels) { clump(tip, dir, length); return; }
+      if (level === P.levels - 1) clump(tip, dir, length * 0.8); // leaves on the outer branches too
       const p0 = perp(dir);
-      const leaderDir = dir.clone().applyAxisAngle(p0, (5 + rng() * 9) * D2R).normalize();
-      branch(tip, leaderDir, length * P.lengthFalloff * (0.92 + 0.12 * rng()), radius * P.radiusFalloff, level + 1);
+      const leadDir = dir.clone().applyAxisAngle(p0, (4 + rng() * 8) * D2R);
+      leadDir.y += 0.10; leadDir.normalize();
+      branch(tip, leadDir, length * P.spread * (0.92 + 0.12 * rng()), radius * P.taper, level + 1);
       const f = level === 0 ? P.fork : Math.max(1, P.fork - 1);
+      const a0 = rng() * TAU;
       for (let i = 0; i < f; i++) {
-        const az = (i / f) * TAU + rng() * 0.8;
+        const az = a0 + (i / f) * TAU + (rng() - 0.5) * 0.5;
         const axis = p0.clone().applyAxisAngle(dir, az);
-        const nd = dir.clone().applyAxisAngle(axis, P.angle * (0.75 + 0.5 * rng()) * D2R).normalize();
-        branch(tip, nd, length * P.lengthFalloff * (0.8 + 0.25 * rng()), radius * P.radiusFalloff, level + 1);
+        const nd = dir.clone().applyAxisAngle(axis, P.angle * (0.75 + 0.5 * rng()) * D2R);
+        nd.y += 0.18; nd.normalize(); // upward habit: branches reach for light
+        branch(tip, nd, length * P.spread * (0.8 + 0.25 * rng()), radius * P.taper, level + 1);
       }
     };
-    const start = new THREE.Vector3(0, 0, 0);
-    branch(start, up.clone(), P.height * 0.34, P.trunkR, 0);
+    // Trunk: two tapered sections with a small lean, plus root flare.
+    const H = P.height, R = P.trunkR;
+    const lean = [(rng() - 0.5) * 0.16, (rng() - 0.5) * 0.16];
+    const mid = new THREE.Vector3(lean[0] * 0.35, H * 0.14, lean[1] * 0.35);
+    const top = new THREE.Vector3(lean[0], H * 0.29, lean[1]);
+    seg(new THREE.Vector3(0, 0, 0), mid, R * 1.5, R * 1.05, 14);
+    seg(mid, top, R * 1.05, R * 0.82, 12);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + 0.4 + rng() * 0.3;
+      const cx = Math.cos(a), cz = Math.sin(a);
+      seg(new THREE.Vector3(cx * R * 2.2, -H * 0.01, cz * R * 2.2),
+          new THREE.Vector3(cx * R * 0.5, H * 0.075, cz * R * 0.5), R * 0.42, R * 0.85, 8);
+    }
+    branch(top, new THREE.Vector3(lean[0] * 1.4, H * 0.2, lean[1] * 1.4).normalize(), H * 0.27, R * 0.80, 0);
     const parts = [];
-    if (branchGeos.length) {
-      const wood = new THREE.Mesh(mergeGeometries(branchGeos, false), resolveMaterial(P.material));
+    if (woodGeos.length) {
+      const wood = new THREE.Mesh(mergeGeometries(woodGeos, false), resolveMaterial(P.material));
       wood.name = uniqueName(o.name ? o.name + '_wood' : autoName('trunk'), !o.name);
       wood.castShadow = true; wood.receiveShadow = true;
       parts.push(wood);
     }
-    if (leafGeos.length) {
-      const leaf = new THREE.Mesh(mergeGeometries(leafGeos, false), resolveMaterial(P.leafMaterial));
-      leaf.name = uniqueName(o.name ? o.name + '_crown' : autoName('crown'), !o.name);
+    [P.leafMaterial, P.leafMaterial2].forEach((matName, i) => {
+      if (!leafSets[i].length) return;
+      const leaf = new THREE.Mesh(mergeGeometries(leafSets[i], false), resolveMaterial(matName));
+      leaf.name = uniqueName(o.name ? o.name + (i ? '_crown_b' : '_crown') : autoName(i ? 'crown_b' : 'crown'), !o.name);
       leaf.castShadow = true; leaf.receiveShadow = true;
       parts.push(leaf);
-    }
+    });
     const g = new THREE.Group();
     g.name = uniqueName(o.name || autoName('tree'), !o.name);
     for (const p of parts) g.add(p);
@@ -2398,16 +2608,18 @@ function createContext(def) {
     const size = o.size ?? [0.6, 0.4, 0.5];
     const rough = o.rough ?? 0.35;
     const [w, h, d] = size;
-    const r = Math.min(w, h, d) * 0.34;
-    const base = m.sd.box(0, h * 0.5, 0, w * 0.38, h * 0.36, d * 0.38, r);
-    const freq = (o.freq ?? 2.6) / Math.max(w, h, d);
+    const r = Math.min(w, h, d) * 0.24;
+    const base = m.sd.box(0, h * 0.5, 0, w * 0.40, h * 0.38, d * 0.40, r);
+    const freq = (o.freq ?? 2.4) / Math.max(w, h, d);
     const f = (x, y, z) => {
-      const n = m.fbm(x * freq, y * freq, z * freq, 4);
-      const body = base(x, y, z) + n * rough * h * 0.55;
-      return Math.max(body, -(y - 0.02)); // flat bottom, slightly sunk
+      const big = m.fbm(x * freq, y * freq, z * freq, 4);
+      const ridge = 1 - Math.abs(m.fbm(x * freq * 2.1 + 11, y * freq * 2.1, z * freq * 2.1 + 5, 3)) * 2;
+      const body = base(x, y, z) + (big * 0.72 + ridge * 0.70) * rough * h * 0.55;
+      return Math.max(body, -(y - 0.015)); // flat base, slightly sunk into the ground
     };
     const me = m.sdf(f, {
-      center: [0, h * 0.5, 0], size: [w * 1.15, h + 0.12, d * 1.15], res: o.res ?? 40, material: o.material ?? 'stone_gray', name: o.name,
+      center: [0, h * 0.5, 0], size: [w * 1.15, h + 0.12, d * 1.15], res: o.res ?? 52,
+      material: o.material ?? 'stone_gray', name: o.name, vertexColors: true,
     });
     // Fit the meshed rock to the requested size: `size` is the real bounding box.
     const geo = me.geometry;
@@ -2419,6 +2631,15 @@ function createContext(def) {
     geo.translate(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
     geo.computeBoundingBox();
     geo.computeBoundingSphere();
+    // Mottled colour: dark in the crevices and under the overhangs.
+    const pos = geo.getAttribute('position'), nor = geo.getAttribute('normal');
+    const col = new Float32Array(pos.count * 3);
+    const shade = (x, y, z) => 0.84 + 0.30 * m.fbm(x * 3.5, y * 3.5, z * 3.5, 3) + 0.14 * m.fbm(x * 9, y * 9, z * 9, 2);
+    for (let i = 0; i < pos.count; i++) {
+      const s = Math.max(0.55, Math.min(1.15, shade(pos.getX(i), pos.getY(i), pos.getZ(i)) + 0.06 * nor.getY(i)));
+      col[i * 3] = s; col[i * 3 + 1] = s; col[i * 3 + 2] = s * 0.97;
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     return me;
   };
 
@@ -2625,7 +2846,7 @@ export function forgeModel(def) {
 }
 
 /* ---------------------------------------------------------------------
-   7. Viewer — lights, camera, contact sheet, export
+   7. Viewer — backdrop, lights, contact shadow, contact sheet, export
    --------------------------------------------------------------------- */
 function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -2633,6 +2854,32 @@ function downloadBlob(blob, filename) {
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function gradientTexture(top, bottom, haze = 1) {
+  const cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+  const g = cv.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, top); gr.addColorStop(haze, bottom); gr.addColorStop(1, bottom);
+  g.fillStyle = gr; g.fillRect(0, 0, 4, 256);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function contactTexture() {
+  const s = 256;
+  const cv = document.createElement('canvas'); cv.width = cv.height = s;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+  gr.addColorStop(0.00, 'rgba(0,0,0,0.80)');
+  gr.addColorStop(0.30, 'rgba(0,0,0,0.46)');
+  gr.addColorStop(0.62, 'rgba(0,0,0,0.14)');
+  gr.addColorStop(1.00, 'rgba(0,0,0,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 export function show(result, opts = {}) {
@@ -2643,30 +2890,32 @@ export function show(result, opts = {}) {
   const preset = LIGHT_PRESETS[lightPresetName];
   if (!preset) throw new Error(`FORGE: unknown light preset "${lightPresetName}".`);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = preset.exposure ?? 1.0;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   container.appendChild(renderer.domElement);
   renderer.domElement.style.display = 'block';
   renderer.domElement.style.width = '100%';
   renderer.domElement.style.height = '100%';
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(preset.bg);
+  const backdrop = gradientTexture(preset.top, preset.bottom, preset.mode === 'ground' ? 0.62 : 0.98);
+  scene.background = backdrop;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = preset.env;
+  scene.environmentIntensity = preset.env ?? 0.85;
   pmrem.dispose();
 
   scene.add(root);
   root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root);
   const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
   const sphere = box.getBoundingSphere(new THREE.Sphere());
   const R = Math.max(sphere.radius, 1e-3);
 
@@ -2683,29 +2932,55 @@ export function show(result, opts = {}) {
     if (role === 'key') {
       light.castShadow = true;
       light.shadow.mapSize.set(2048, 2048);
-      const s = R * 1.9;
+      const s = R * 1.45;
       light.shadow.camera.left = -s; light.shadow.camera.right = s;
       light.shadow.camera.top = s; light.shadow.camera.bottom = -s;
       light.shadow.camera.near = R * 0.5; light.shadow.camera.far = R * 12;
       light.shadow.bias = -0.0004;
-      light.shadow.normalBias = R * 0.02;
-      light.shadow.radius = 4;
+      light.shadow.normalBias = R * 0.012;
+      light.shadow.radius = 6;
     }
     lightObjs.push(light);
   }
 
-  // Floor: a matte seamless surface that receives the shadow.
-  const floorColor = new THREE.Color(preset.bg).multiplyScalar(preset.bg === '#0d1018' ? 2.2 : 0.93);
-  const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(R * 14, 64),
-    new THREE.MeshStandardMaterial({ color: floorColor, roughness: 0.95, metalness: 0 })
-  );
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(center.x, 0, center.z);
-  floor.receiveShadow = true;
+  const ground = preset.mode === 'ground';
+  let floor;
+  if (ground) {
+    // Real ground; fog hides the far edge and joins it to the sky.
+    floor = new THREE.Mesh(
+      new THREE.CircleGeometry(R * 30, 72),
+      new THREE.MeshStandardMaterial({ color: new THREE.Color(preset.floor), roughness: 0.96, metalness: 0 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(center.x, 0, center.z);
+    floor.receiveShadow = true;
+    scene.fog = new THREE.Fog(new THREE.Color(preset.fog), R * 7, R * 26);
+  } else {
+    // Seamless studio: the floor is invisible except for the shadow it catches.
+    floor = new THREE.Mesh(
+      new THREE.CircleGeometry(R * 14, 64),
+      new THREE.ShadowMaterial({ opacity: preset.shadow ?? 0.25, color: '#1a1e26' })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(center.x, 0, center.z);
+    floor.receiveShadow = true;
+  }
   floor.name = '__floor';
   const showFloor = opts.floor !== false;
   if (showFloor) scene.add(floor);
+
+  // Contact shadow: a soft dark pool under the model. This is what makes a
+  // render look grounded, even where the shadow map is thin.
+  const contact = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1),
+    new THREE.MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, opacity: preset.contact ?? 0.5 })
+  );
+  contact.rotation.x = -Math.PI / 2;
+  contact.position.set(center.x, 0.0006, center.z);
+  contact.scale.set(size.x * 1.55 + 0.06, size.z * 1.55 + 0.06, 1);
+  contact.renderOrder = 1;
+  contact.name = '__contact';
+  if (showFloor) scene.add(contact);
 
   // Camera.
   const camCfg = { ...(CAMERA_PRESETS[(def.camera && def.camera.preset) || 'product'] ?? CAMERA_PRESETS.product) };
@@ -2718,7 +2993,7 @@ export function show(result, opts = {}) {
     const dist = (R / Math.sin((cfg.fov * D2R) / 2)) * cfg.padding;
     camera.position.copy(target).addScaledVector(dir, dist);
     camera.near = Math.max(dist / 200, 0.001);
-    camera.far = dist * 200;
+    camera.far = dist * 400;
     camera.lookAt(target);
     camera.updateProjectionMatrix();
   }
@@ -2764,13 +3039,14 @@ export function show(result, opts = {}) {
     const sheet = document.createElement('canvas');
     sheet.width = cols * cw; sheet.height = rows * ch;
     const g = sheet.getContext('2d');
-    g.fillStyle = preset.bg; g.fillRect(0, 0, sheet.width, sheet.height);
+    g.fillStyle = preset.bottom; g.fillRect(0, 0, sheet.width, sheet.height);
 
     const prev = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, near: camera.near, far: camera.far, aspect: camera.aspect };
     const prevOverride = scene.overrideMaterial;
     const prevFloor = floor.parent;
     if (o.clay) scene.overrideMaterial = new THREE.MeshStandardMaterial({ color: '#cfccc6', roughness: 0.62, metalness: 0 });
     if (o.hideFloor && floor.parent) scene.remove(floor);
+    contact.visible = false;
 
     renderer.setPixelRatio(1);
     renderer.setSize(cw, ch, false);
@@ -2788,6 +3064,7 @@ export function show(result, opts = {}) {
 
     scene.overrideMaterial = prevOverride;
     if (o.hideFloor && prevFloor) scene.add(floor);
+    contact.visible = true;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     W = 0; H = 0; resize();
     camera.position.copy(prev.pos); camera.quaternion.copy(prev.quat);
@@ -2813,6 +3090,7 @@ export function show(result, opts = {}) {
     controls.dispose();
     renderer.dispose();
     envRT.dispose();
+    backdrop.dispose();
     if (renderer.domElement.parentNode) renderer.domElement.parentNode.removeChild(renderer.domElement);
   }
 
@@ -2821,14 +3099,13 @@ export function show(result, opts = {}) {
 }
 ```
 
-**Engine file map** (for reading or extending it): section 1 deterministic randomness · section 2 materials and procedural textures · section 3 light and camera presets · section 4 geometry helpers (`roundPolyline`, `surfaceNets`) · section 5 the `m` context: naming, materials, primitives, shapes, lofts, tubes, SDF, CSG, composition, generators, parts library · section 6 `forgeModel` (ground, centre, verify, report) · section 7 `show` (renderer, lights, floor, camera, contact sheet, export).
-
 ---
 
 ## Appendix B — Cheat sheet
 
 ```text
-DEFINITION   { id, name, brief, seed, lights, camera:{preset,target}, dims:{w,h,d}, budget, materials, build(m) }
+OUTPUT       ONE html file: skeleton (5.2) + engine (App. A, "export " removed) + const MODEL = {...} + run block
+MODEL        { id, name, brief, seed, lights, camera:{preset,target}, dims:{w,h,d}, budget, materials, build(m) }
 
 UNITS        metres · Y up · front +Z · degrees for rot · engine grounds (min y=0) and centres (x,z)
 
@@ -2839,38 +3116,41 @@ REPEAT       m.array(part, {count, spacing, axis, centered})     copies only
 
 SOLIDS       m.box(w,h,d,{r:0.004})      m.cyl(rTop,rBot,h,{r:0.003,seg:48})
              m.sphere(r)  m.ellipsoid(rx,ry,rz)  m.capsule(r,len)  m.torus(R,r)  m.disc(r)
-TURNED       m.lathe([[r,y],...], {fillet, seg})         profile: bottom → out → up → in → top
+TURNED       m.lathe([[r,y],...], {fillet, seg})         profile: bottom → out → top (→ in → top for a hollow lip)
 EXTRUDED     m.extrude(m.shape.rect|poly|circle|star|gear, depth, {bevel:0.002})   XY shape, Z depth
 LOFTED       m.loft([m.ring(n, rx, rz, {exp, y}), ...])  exp 2 ellipse · 4 squircle · 8 boxy
 SWEPT        m.tube([[x,y,z],...], radius, {seg, radial, caps})
-SDF          m.sdf(fn, {center, size, res, material})    m.sd.sphere/box/cylinder/capsule/torus
+SDF          m.sdf(fn, {center, size, res, material, vertexColors})   m.sd.sphere/box/cylinder/capsule/torus
              m.sd.union/intersect/subtract/smoothUnion(a,b,k)/smoothSubtract/displace(f,amp,freq,oct)/shell
 BOOLEAN      m.csg('union'|'subtract'|'intersect', meshA, meshB)   closed solids · cutter sticks out 2–5 mm
-GENERATORS   m.tree({height,trunkR,levels,fork,angle,lengthFalloff,radiusFalloff,leafScale})
-             m.rock({size:[w,h,d], rough, res})   fits size exactly
+GENERATORS   m.tree({height, trunkR, levels:4, fork, angle, spread, taper, leafScale, leafDensity,
+                     leafMaterial, leafMaterial2})   wood + 2 crowns · outer two levels carry leaf clumps
+             m.rock({size:[w,h,d], rough:0.38, res:52})   fits size exactly · mottled vertex colours
              m.stairs({width,steps,riser,tread})  m.scatter(template,{count,extent,y,scaleMin,scaleMax})
 PARTS        m.parts.screw|knob|knobSkirted|handle|wheel|leaf|frame
 COMPOSE      m.group(name, children, opts)  m.place  m.center  m.rest
 
-MATERIALS    34 palette names (7.8) or custom {color, roughness, metalness, clearcoat, ...}
+MATERIALS    39 palette names (7.8) or custom {color, roughness, metalness, clearcoat, tex, bump, ...}
              metalness 0 or 1 · roughness follows the real surface · 3–6 materials · 1 accent
-LIGHTS       studio · product · outdoor_day · sunset · night
+             textured = brushed (metal) · wood · weave (cloth) · grain (stone, rubber, bark)
+LIGHTS       studio · product (sweep, shadow-only floor) · outdoor_day · sunset · night (ground + fog)
+             all add: environment map, key/fill/rim, contact shadow, ACES tone mapping
 CAMERAS      product · hero · front · side · back · top · iso · macro
 VIEW         show(result, {container, lights}) → view.setView(name) · view.contactSheet({clay})
              view.exportGLB() · view.exportSTL() · view.dispose()
 GATE         finite · triangles · budget · names · dims (HARD)   grounded · centred (ensured)
              warnings: no dims · auto names · draw calls >150 · materials >8 · parts <1.5 mm
 EDGES        family {2, 4, 8} mm for a 1 m object · radius 0.5–3% of smallest side, 1–8 mm
-DETAIL       60 / 30 / 10 · one idea · one accent · biggest faces stay calm
+DETAIL       60 / 30 / 10 · real features only (liner, foot, lip, collar, ferrule, clamp, dial, lens, plug, LED)
 LOOP         gate → clay sheet → material sheet → fix top 3 defects → repeat (max 3 passes)
-OUTPUT       one js block (the model file) + 3 lines: idea · gate status + numbers · what was not checked
+OUTPUT       one html block (complete file) + 3 lines: idea · gate status + numbers · what was not checked
 ```
 
 ---
 
 ## Appendix C — Sources and further reading
 
-These are pointers for background, not inputs to the numbers in this file. Web access was not available while this file was written. Every measured number here (triangle counts, bounding boxes, build times, export sizes, gate results) comes from running the engine in a browser. The works below are listed from established knowledge of the literature; check current versions before citing them.
+These are pointers for background, not inputs to the numbers in this file. The engine was checked against the three.js documentation and manual pages below during revision (web search was available for this version); every measured number here (triangle counts, bounding boxes, build times, export sizes, gate results) comes from running the engine in a browser. The research works are listed from established knowledge of the literature; check current versions before citing them.
 
 | Work | Why it is relevant |
 |---|---|
@@ -2882,7 +3162,9 @@ These are pointers for background, not inputs to the numbers in this file. Web a
 | Hunyuan3D 2.0 — https://arxiv.org/abs/2501.12202 · TRELLIS — https://arxiv.org/abs/2412.01506 | Strong generative text/image-to-3D shape systems; complementary to exact procedural modeling. |
 | Self-Refine — https://arxiv.org/abs/2303.17651 | Iterative self-feedback; background for the two-witness loop. |
 | three.js documentation — https://threejs.org/docs/ | API reference for everything in Appendix A. |
-| three r188 — https://www.npmjs.com/package/three/v/0.188.0 | The tested release (`three@0.188.0`). |
+| three.js manual: Primitives, Shadows — https://threejs.org/manual/#en/primitives · https://threejs.org/manual/#en/shadows | Segment counts and shadow requirements behind section 21 and section 8. |
+| RoomEnvironment — https://threejs.org/docs/pages/RoomEnvironment.html · RoundedBoxGeometry — https://threejs.org/docs/pages/RoundedBoxGeometry.html | The environment-map and rounded-box addons used by the engine. |
+| three r188 — https://www.npmjs.com/package/three/v/0.188.0 | The tested release (`three@0.188.0`). r187 removed `PCFSoftShadowMap`; the engine uses `PCFShadowMap`. |
 | three-bvh-csg — https://github.com/gkjohnson/three-bvh-csg · three-mesh-bvh — https://github.com/gkjohnson/three-mesh-bvh | The boolean library behind `m.csg`. |
 | Blender manual: Bevel modifier — https://docs.blender.org/manual/en/latest/modeling/modifiers/generate/bevel.html · Principled BSDF — https://docs.blender.org/manual/en/latest/render/shader_nodes/shader/principled.html | Craft references for bevel discipline and PBR values. |
 
@@ -2892,7 +3174,8 @@ These are pointers for background, not inputs to the numbers in this file. Web a
 
 | Term | Meaning in this file |
 |---|---|
-| **Model file** | The short ES module the AI writes: a definition object plus `build(m)`. |
+| **One-file model** | One HTML file that holds the skeleton, the engine, the model block and the run block. The deliverable of every job. |
+| **Model block** | The `const MODEL = { … }` object: the only part of the HTML the AI writes. |
 | **`m`** | The modeling context: the API object passed into `build`. |
 | **Gate** | The automatic check run by `forgeModel`; produces `report`. |
 | **HARD / SOFT** | A check that fails the model / a check or warning that does not. |
@@ -2906,8 +3189,12 @@ These are pointers for background, not inputs to the numbers in this file. Web a
 | **Surface nets** | The algorithm that turns an SDF sampled on a grid into a closed mesh. |
 | **CSG** | Constructive solid geometry: union, subtract, intersect of closed solids (`m.csg`). |
 | **PBR** | Physically based rendering: metalness/roughness materials. |
+| **Albedo / bump map** | The grey colour map and the height map the engine draws for textured materials; bump makes the surface catch light. |
 | **Environment / IBL** | Image-based lighting from a surround; here `RoomEnvironment`, no HDRI file. |
 | **Tone mapping** | Mapping bright linear values to the screen; here ACES filmic. |
+| **Sweep backdrop** | A seamless studio background: gradient plus a shadow-only floor, no horizon line. |
+| **Ground preset** | An outdoor background: sky gradient, real ground, distance fog. |
+| **Contact shadow** | The soft dark pool under the model that makes it look grounded. |
 | **Draw call** | One mesh handed to the GPU. Fewer is faster. |
 | **Bounding box / sphere** | The axis-aligned box / enclosing sphere of a model; used for `dims`, grounding and camera framing. |
 | **Winding / normals** | The order of a triangle's vertices, and the direction its face points; wrong winding makes a shell render inside-out. |
@@ -2920,23 +3207,24 @@ These are pointers for background, not inputs to the numbers in this file. Web a
 
 ## Appendix E — Colophon: what was verified, and how
 
-- **Engine:** 1211 lines of JavaScript, one file, three dependencies (`three@0.188.0`, `three-mesh-bvh@0.10.1`, `three-bvh-csg@0.0.19`). No other libraries, no image files, no font files, no HDRI.
-- **Tested in:** Chromium in the cloud browser, served over HTTP from this repository. The four CDN URLs in section 5.2 were checked to return HTTP 200.
-- **Six models, all passing the gate** in the recorded runs:
+- **Engine:** 1,344 lines of JavaScript, one file, three dependencies (`three@0.188.0`, `three-mesh-bvh@0.10.1`, `three-bvh-csg@0.0.19`). No other libraries, no image files, no font files, no HDRI. Textures are drawn on a canvas at run time.
+- **Deliverable form:** each model is one HTML file in `demo/html/`, 65–75 KB, loading three.js from the pinned CDN URLs through an import map. The six files were built from `demo/template.html`, `demo/engine.js` and `demo/models/*.js` by `tools/splice.py`, which removes the leading `export ` and replaces `export default` with `const MODEL =`.
+- **Tested in:** Chromium in the cloud browser, served over HTTP from this repository. The four CDN URLs were checked to return HTTP 200. Opening the HTML with `file://` was blocked by the test browser's policy and was **not** verified; over HTTP it works.
+- **Six one-file models, all passing the gate** in the final recorded run:
 
-| Model | Status | Triangles | Parts | Materials | bbox w × h × d (m) | GLB | STL |
-|---|---|---|---|---|---|---|---|
-| Mug | pass | 8,400 | 2 | 1 | 0.1212 × 0.095 × 0.082 | 195 KB | 420 KB |
-| Chair | pass | 7,056 | 12 | 2 | 0.46 × 0.855 × 0.44 | 345 KB | 353 KB |
-| Lamp | pass | 16,496 | 6 | 4 | 0.4318 × 0.407 × 0.1808 | 395 KB | 825 KB |
-| Drone | pass | 11,588 | 23 | 6 | 0.3169 × 0.1012 × 0.4117 | 359 KB | 579 KB |
-| Tree | pass | 24,008 | 2 | 2 | 5.0751 × 6.6826 × 7.3183 | 871 KB | 1,200 KB |
-| Boulder | pass | 6,424 | 1 | 1 | 0.70 × 0.45 × 0.55 | 143 KB | 321 KB |
+| Model | Status | Triangles | Parts | Materials | bbox w × h × d (m) | Build | GLB | STL |
+|---|---|---|---|---|---|---|---|---|
+| Mug | pass | 18,304 | 4 | 3 | 0.1262 × 0.0955 × 0.0824 | 63 ms | 1.02 MB | 0.92 MB |
+| Chair | pass | 15,456 | 19 | 3 | 0.46 × 0.904 × 0.44 | 182 ms | 2.34 MB | 0.77 MB |
+| Lamp | pass | 39,732 | 16 | 6 | 0.3869 × 0.423 × 0.2416 | 134 ms | 2.23 MB | 1.99 MB |
+| Drone | pass | 31,280 | 47 | 8 | 0.3465 × 0.1095 × 0.3465 | 146 ms | 2.18 MB | 1.56 MB |
+| Tree | pass | 39,400 | 3 | 3 | 4.9795 × 7.1483 × 5.0265 | 187 ms | 1.88 MB | 1.97 MB |
+| Boulder | pass | 14,812 | 3 | 1 | 0.8279 × 0.44 × 0.6038 | 170 ms | 0.42 MB | 0.74 MB |
 
-- **Also checked:** all six models were rendered and each render was looked at. Clay and material contact sheets were rendered for the drone and the lamp. GLB and STL export ran for all six models. Build times were 7–52 ms per model across runs (they vary by run and by JIT warm-up; the per-example numbers in section 19 are from one recorded run each).
-- **Not checked:** watertightness and printability (no slicer run), behaviour in Firefox and Safari, behaviour with versions other than the pinned ones, any physics, and the CDN pages' content beyond the HTTP status.
-- **How this file was made:** the engine was designed and written first, then tested and repaired through six real models; the chair alone went through three geometric revisions after looking at its renders. The prose and tables were written from the tested code and runs. That is the method this file asks you to use: build, measure, look, fix, and say what you did not verify.
+- **Also checked:** all six models were rendered and each final render was looked at after the revision. No console errors or warnings appeared in the six one-file pages. The clay contact sheet ran for all six (1680 × 840 canvas). GLB and STL export ran for all six (sizes above; the GLB carries PNG copies of the procedural maps). The multi-file demo app (`demo/index.html?model=chair`) still builds and passes. Build times were 63–187 ms in the final run and vary by run, mostly with texture generation.
+- **Not checked:** opening the file with `file://` (blocked by the test browser), behaviour in Firefox and Safari, behaviour with versions other than the pinned ones, any physics, watertightness and printability (no slicer run), and the CDN pages' content beyond the HTTP status. The literature links in Appendix C were not opened during this revision.
+- **How this file was made:** the engine was designed and written first, then tested and repaired through six real models. In FORGE-2 the viewer was rebuilt (seamless backdrop, contact shadow, environment lighting, soft shadows), the texture maps were fixed (the albedo map had never been attached, and bump maps were added), the chair's post-on-seat defect was removed by rebuilding the chair, and every example was redesigned with real details; the tree and rock generators were rewritten. Each change was judged by looking at the rendered result. The prose and tables were written from the tested code and runs. That is the method this file asks you to use: build, measure, look, fix, and say what you did not verify.
 
 ---
 
-*FORGE-1 · threejs.md · version 1.0 · end of file*
+*FORGE-2 · threejs.md · version 2.0 · end of file*
